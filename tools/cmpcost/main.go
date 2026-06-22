@@ -33,8 +33,9 @@ type opCircuit struct {
 func (c *opCircuit) Define(api frontend.API) error {
 	switch c.op {
 	case "leq64": // AssertLessOrEqual(a,b,64) — T4's per-asset/per-user ≤ check
+		r := rangecheck.New(api)
 		for i := range c.A {
-			corecircuit.AssertLessOrEqual(api, c.A[i], c.B[i], 64)
+			corecircuit.AssertLessOrEqual(api, r, c.A[i], c.B[i], 64)
 		}
 	case "cmp16": // Cmp(a,b,16) — T4's strictly-increasing AssetIndex check
 		for i := range c.A {
@@ -46,8 +47,9 @@ func (c *opCircuit) Define(api frontend.API) error {
 			r.Check(c.A[i], 64)
 		}
 	case "leq128": // current ≤ at 128-bit (T4's totalDebt ≤ totalCollateral)
+		r := rangecheck.New(api)
 		for i := range c.A {
-			corecircuit.AssertLessOrEqual(api, c.A[i], c.B[i], 128)
+			corecircuit.AssertLessOrEqual(api, r, c.A[i], c.B[i], 128)
 		}
 	case "subrc64": // reformulation: a≤b  ==  rangecheck(b-a, 64)
 		r := rangecheck.New(api)

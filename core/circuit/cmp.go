@@ -2,35 +2,27 @@ package circuit
 
 import (
 	"math/big"
+
+	"github.com/consensys/gnark/frontend"
 )
 
-// AssertLessOrEqual constrains v <= bound, where both v and bound are
-// assumed to already be range-checked to maxBits (the caller's
-// responsibility — the engine's comparison sites range-check their operands
-// before comparing). This is the sovereign re-home of the bnb-fork
-// frontend extension api.AssertIsLessOrEqualNOp(v, bound, maxBits, true):
-// a faithful, semantics-preserving 1:1 port using only standard gnark
-// primitives, so the engine no longer depends on a fork-specific API.
+// AssertLessOrEqual constrains v <= bound, where v and bound are assumed
+// already range-checked to maxBits (the caller's responsibility — the
+// engine's comparison sites range-check their operands before comparing).
 //
-// Encoding (identical to the fork): with c = 2^maxBits,
+// M3 reformulation: v <= bound  ⟺  rangecheck(bound - v, maxBits) under the
+// precondition v,bound ∈ [0,2^maxBits). If v <= bound, bound-v ∈ [0,2^maxBits)
+// and the rangecheck passes; if v > bound, bound-v wraps to ≈ p-(v-bound) ≫
+// 2^maxBits and the rangecheck fails. The direction (bound-v, NOT v-bound) is
+// the soundness crux — verified by TestAssertLessOrEqual. This is ~7-9× cheaper
+// than the bit-decomposition comparator it replaces, under the SAME
+// precondition the fork's omitRangeCheck=true path relied on
+// (docs/M3_REFORMULATION.md §0/§2-P1).
 //
-//	res = v + c - bound - 1
-//	if v <= bound: res in [0, 2^maxBits - 1]      -> bit maxBits == 0
-//	if v >  bound: res in [2^maxBits, 2^(maxBits+1)-2] -> bit maxBits == 1
-//
-// so asserting the top bit is 0 enforces v <= bound. Soundness rests on the
-// same precondition the fork's omitRangeCheck=true path relied on.
-//
-// NOTE (M3 seam): the COGS optimization (~46% fewer constraints) replaces
-// this body with r.Check(api.Sub(bound, v), maxBits) — a single rangecheck
-// of the difference, equivalent under the same precondition. That change is
-// soundness-sensitive (per-site precondition + direction audit) and is
-// deferred to M3 (PRODUCTION_ROADMAP §3, docs/M0_DERISK_REPORT.md §4).
-func AssertLessOrEqual(api API, v, bound Variable, maxBits int) {
-	c := new(big.Int).Lsh(big.NewInt(1), uint(maxBits)) // 2^maxBits
-	res := api.Sub(api.Add(v, c), bound, 1)             // v + 2^maxBits - bound - 1
-	resBits := api.ToBinary(res, maxBits+1)
-	api.AssertIsEqual(resBits[maxBits], 0)
+// r must be the circuit's shared rangechecker (one rangecheck.New(api) per
+// circuit) so the commit-based lookup table amortizes; never pass a fresh one.
+func AssertLessOrEqual(api API, r frontend.Rangechecker, v, bound Variable, maxBits int) {
+	r.Check(api.Sub(bound, v), maxBits)
 }
 
 // Cmp returns the three-way comparison of i1 and i2 (assumed range-checked

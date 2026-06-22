@@ -59,12 +59,12 @@ func generateRapidArithmeticForCollateral(api API, r frontend.Rangechecker, tier
 		api, r,
 		api.Mul(tierRatios[0].BoundaryValue, tierRatios[0].Ratio),
 	)
-	corecircuit.AssertLessOrEqual(api, tierRatios[0].Ratio, PercentageMultiplierFr, 8)
-	corecircuit.AssertLessOrEqual(api, tierRatios[0].BoundaryValue, MaxTierBoundaryValueFr, 128)
+	corecircuit.AssertLessOrEqual(api, r, tierRatios[0].Ratio, PercentageMultiplierFr, 8)
+	corecircuit.AssertLessOrEqual(api, r, tierRatios[0].BoundaryValue, MaxTierBoundaryValueFr, 128)
 	for i := 1; i < len(tierRatios); i++ {
-		corecircuit.AssertLessOrEqual(api, tierRatios[i-1].BoundaryValue, tierRatios[i].BoundaryValue, 128)
-		corecircuit.AssertLessOrEqual(api, tierRatios[i].Ratio, PercentageMultiplierFr, 8)
-		corecircuit.AssertLessOrEqual(api, tierRatios[i].BoundaryValue, MaxTierBoundaryValueFr, 128)
+		corecircuit.AssertLessOrEqual(api, r, tierRatios[i-1].BoundaryValue, tierRatios[i].BoundaryValue, 128)
+		corecircuit.AssertLessOrEqual(api, r, tierRatios[i].Ratio, PercentageMultiplierFr, 8)
+		corecircuit.AssertLessOrEqual(api, r, tierRatios[i].BoundaryValue, MaxTierBoundaryValueFr, 128)
 		diffBoundary := api.Sub(tierRatios[i].BoundaryValue, tierRatios[i-1].BoundaryValue)
 		current := checkAndGetIntegerDivisionRes(api, r, api.Mul(diffBoundary, tierRatios[i].Ratio))
 		tierRatios[i].PrecomputedValue = api.Add(tierRatios[i-1].PrecomputedValue, current)
@@ -108,7 +108,7 @@ func getAndCheckTierRatiosQueryResults(
 	cr := corecircuit.Cmp(api, collateralValue, results[0], 128)
 	api.AssertIsEqual(cr, api.Select(api.IsZero(collateralValue), 0, 1))
 	upperBoundaryValue := api.Select(api.IsZero(collateralFlag), results[3], MaxTierBoundaryValueFr)
-	corecircuit.AssertLessOrEqual(api, collateralValue, upperBoundaryValue, 128)
+	corecircuit.AssertLessOrEqual(api, r, collateralValue, upperBoundaryValue, 128)
 	diffValue := api.Mul(api.Sub(collateralValue, results[0]), results[4])
 	quotient := checkAndGetIntegerDivisionRes(api, r, diffValue)
 	return api.Select(api.IsZero(collateralFlag), api.Add(results[2], quotient), results[5])

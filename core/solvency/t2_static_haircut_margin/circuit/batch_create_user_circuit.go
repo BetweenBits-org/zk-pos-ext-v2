@@ -89,7 +89,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 		// since the per-asset haircut multiply has no other upper bound.
 		// Mirrors the in-circuit ratio <= 100 cap the T3/T4 tier curves
 		// already enforce in generateRapidArithmeticForCollateral.
-		corecircuit.AssertLessOrEqual(api, b.BeforeCexAssets[i].Haircut, HaircutDenominatorFr, 16)
+		corecircuit.AssertLessOrEqual(api, r, b.BeforeCexAssets[i].Haircut, HaircutDenominatorFr, 16)
 
 		fillCexAssetCommitment(api, b.BeforeCexAssets[i], i, cexAssets)
 		afterCexAssets[i] = b.BeforeCexAssets[i]
@@ -171,7 +171,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 			flattenAssetFieldsForHash[j*numOfAssetsFields+3] = userCollateral
 
 			// Sanity: pledged collateral can't exceed equity per asset.
-			corecircuit.AssertLessOrEqual(api, userCollateral, userEquity, 64)
+			corecircuit.AssertLessOrEqual(api, r, userCollateral, userEquity, 64)
 
 			// T2 per-asset haircut multiply:
 			//   collateralBpValue = userCollateral × assetPrice × haircut  (~144 bits)
@@ -195,7 +195,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 		r.Check(totalUserDebt, 128)
 		r.Check(totalUserCollateralRealValue, 128)
 		// T2 defining constraint: TotalDebt ≤ haircut-weighted TotalCollateral.
-		corecircuit.AssertLessOrEqual(api, totalUserDebt, totalUserCollateralRealValue, 128)
+		corecircuit.AssertLessOrEqual(api, r, totalUserDebt, totalUserCollateralRealValue, 128)
 
 		// Account leaf — universal 5-input Poseidon.
 		userAssetsCommitment := corecircuit.ComputeFlatUint64Commitment(api, flattenAssetFieldsForHash)

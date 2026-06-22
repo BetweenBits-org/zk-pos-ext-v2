@@ -218,7 +218,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 		// Account-level solvency: TotalEquity ≥ TotalDebt in USD value.
 		// Trivially satisfied for spot users (debt=0). The defining T1
 		// constraint. NOp form (T4-style) for 128-bit scaled values.
-		corecircuit.AssertLessOrEqual(api, totalUserDebt, totalUserEquity, 128)
+		corecircuit.AssertLessOrEqual(api, r, totalUserDebt, totalUserEquity, 128)
 
 		// Accumulate per-slot equity AND debt into the running AfterCex view.
 		for j := range b.CreateUserOps[i].AssetsForUpdateCex {

@@ -6,6 +6,7 @@ import (
 	"github.com/consensys/gnark-crypto/ecc"
 	"github.com/consensys/gnark/frontend"
 	"github.com/consensys/gnark/frontend/cs/r1cs"
+	"github.com/consensys/gnark/std/rangecheck"
 
 	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
 )
@@ -15,7 +16,8 @@ const cmpTestBits = 64
 type leqCircuit struct{ A, B frontend.Variable }
 
 func (c *leqCircuit) Define(api frontend.API) error {
-	corecircuit.AssertLessOrEqual(api, c.A, c.B, cmpTestBits)
+	r := rangecheck.New(api)
+	corecircuit.AssertLessOrEqual(api, r, c.A, c.B, cmpTestBits)
 	return nil
 }
 
