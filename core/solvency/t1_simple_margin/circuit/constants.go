@@ -23,14 +23,14 @@ import (
 	"github.com/consensys/gnark-crypto/ecc/bn254/fr"
 )
 
-// EmptyAccountLeafNodeHash is the Poseidon hash of the empty
+// EmptyAccountLeafNodeHash is the Poseidon2 hash (M2) of the empty
 // (all-zero) account leaf encoding. Identical value to t4_tiered_haircut_margin_3pool's
 // constant — both models use a 5-input zero leaf, so the
 // trusted-setup-shared empty-leaf hash is universal.
 //
 // Inserted as the verified "before" node when an account index has
 // never been written.
-var EmptyAccountLeafNodeHash, _ = new(big.Int).SetString("0f870d7404597dad9eca7c50a6f0af812ab7cd6a11d5c464d4031a3272377b95", 16)
+var EmptyAccountLeafNodeHash, _ = new(big.Int).SetString("22f50b935816b134279cf57ea090e4c271cd30c43388849993e6200345e8cacc", 16)
 
 // PowersOfSixteenBits[k] == (2^16)^k as a field element, for k in
 // [0, 15). Used to pack up to 15 asset indexes (each <2^16) into one
