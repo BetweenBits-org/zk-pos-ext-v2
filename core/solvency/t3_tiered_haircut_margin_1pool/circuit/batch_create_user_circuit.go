@@ -137,7 +137,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 		// Strictly-increasing AssetIndex enforces uniqueness.
 		for j := 0; j < len(userAssets)-1; j++ {
 			r.Check(userAssets[j].AssetIndex, 16)
-			cr := api.CmpNOp(userAssets[j+1].AssetIndex, userAssets[j].AssetIndex, 16, true)
+			cr := corecircuit.Cmp(api, userAssets[j+1].AssetIndex, userAssets[j].AssetIndex, 16)
 			api.AssertIsEqual(cr, 1)
 		}
 
@@ -182,7 +182,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 			flattenAssetFieldsForHash[j*numOfAssetsFields+3] = userCollateral
 
 			// Per-asset sanity: pledged collateral can't exceed equity.
-			api.AssertIsLessOrEqualNOp(userCollateral, userEquity, 64, true)
+			corecircuit.AssertLessOrEqual(api, userCollateral, userEquity, 64)
 
 			collateralRealValue := getAndCheckTierRatiosQueryResults(api, r, collateralTierRatiosTable, userAssets[j].AssetIndex,
 				userCollateral,
@@ -208,7 +208,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 		r.Check(totalUserDebt, 128)
 		r.Check(totalUserCollateralRealValue, 128)
 		// T3 defining constraint: debt ≤ haircut(collateral) at account level.
-		api.AssertIsLessOrEqualNOp(totalUserDebt, totalUserCollateralRealValue, 128, true)
+		corecircuit.AssertLessOrEqual(api, totalUserDebt, totalUserCollateralRealValue, 128)
 
 		// Account leaf: universal 5-input Poseidon
 		// (AccountID, TotalEquity, TotalDebt, TotalCollateral,

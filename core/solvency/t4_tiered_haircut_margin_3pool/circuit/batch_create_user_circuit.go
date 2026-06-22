@@ -151,7 +151,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 		// Strictly-increasing AssetIndex enforces uniqueness across the user's assets.
 		for j := 0; j < len(userAssets)-1; j++ {
 			r.Check(userAssets[j].AssetIndex, 16)
-			cr := api.CmpNOp(userAssets[j+1].AssetIndex, userAssets[j].AssetIndex, 16, true)
+			cr := corecircuit.Cmp(api, userAssets[j+1].AssetIndex, userAssets[j].AssetIndex, 16)
 			api.AssertIsEqual(cr, 1)
 		}
 
@@ -201,7 +201,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 
 			assetTotalCollateral := api.Add(userLoanCollateral, userMarginCollateral, userPortfolioMarginCollateral)
 			r.Check(assetTotalCollateral, 64)
-			api.AssertIsLessOrEqualNOp(assetTotalCollateral, userEquity, 64, true)
+			corecircuit.AssertLessOrEqual(api, assetTotalCollateral, userEquity, 64)
 
 			loanRealValue := getAndCheckTierRatiosQueryResults(api, r, loanTierRatiosTable, userAssets[j].AssetIndex,
 				userLoanCollateral,
@@ -240,7 +240,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 
 		r.Check(totalUserDebt, 128)
 		r.Check(totalUserCollateralRealValue, 128)
-		api.AssertIsLessOrEqualNOp(totalUserDebt, totalUserCollateralRealValue, 128, true)
+		corecircuit.AssertLessOrEqual(api, totalUserDebt, totalUserCollateralRealValue, 128)
 		userAssetsCommitment := corecircuit.ComputeFlatUint64Commitment(api, flattenAssetFieldsForHash)
 		accountHash := poseidon.Poseidon(api, b.CreateUserOps[i].AccountIdHash, totalUserEquity, totalUserDebt, totalUserCollateralRealValue, userAssetsCommitment)
 		actualAccountTreeRoot := corecircuit.UpdateMerkleProof(api, accountHash, b.CreateUserOps[i].AccountProof[:], accountIndexHelper)

@@ -43,7 +43,7 @@ func CheckedDivByConstant(
 	}
 	r.Check(res[0], quotientBits)
 	r.Check(res[1], remainderBits)
-	api.AssertIsLessOrEqualNOp(res[1], divisor, remainderBits, true)
+	AssertLessOrEqual(api, res[1], divisor, remainderBits)
 	api.AssertIsEqual(api.Add(api.Mul(res[0], divisor), res[1]), dividend)
 	return res[0]
 }

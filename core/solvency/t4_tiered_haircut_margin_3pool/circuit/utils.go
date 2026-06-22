@@ -75,12 +75,12 @@ func generateRapidArithmeticForCollateral(api API, r frontend.Rangechecker, tier
 		api, r,
 		api.Mul(tierRatios[0].BoundaryValue, tierRatios[0].Ratio),
 	)
-	api.AssertIsLessOrEqualNOp(tierRatios[0].Ratio, PercentageMultiplierFr, 8, true)
-	api.AssertIsLessOrEqualNOp(tierRatios[0].BoundaryValue, MaxTierBoundaryValueFr, 128, true)
+	corecircuit.AssertLessOrEqual(api, tierRatios[0].Ratio, PercentageMultiplierFr, 8)
+	corecircuit.AssertLessOrEqual(api, tierRatios[0].BoundaryValue, MaxTierBoundaryValueFr, 128)
 	for i := 1; i < len(tierRatios); i++ {
-		api.AssertIsLessOrEqualNOp(tierRatios[i-1].BoundaryValue, tierRatios[i].BoundaryValue, 128, true)
-		api.AssertIsLessOrEqualNOp(tierRatios[i].Ratio, PercentageMultiplierFr, 8, true)
-		api.AssertIsLessOrEqualNOp(tierRatios[i].BoundaryValue, MaxTierBoundaryValueFr, 128, true)
+		corecircuit.AssertLessOrEqual(api, tierRatios[i-1].BoundaryValue, tierRatios[i].BoundaryValue, 128)
+		corecircuit.AssertLessOrEqual(api, tierRatios[i].Ratio, PercentageMultiplierFr, 8)
+		corecircuit.AssertLessOrEqual(api, tierRatios[i].BoundaryValue, MaxTierBoundaryValueFr, 128)
 		diffBoundary := api.Sub(tierRatios[i].BoundaryValue, tierRatios[i-1].BoundaryValue)
 		current := checkAndGetIntegerDivisionRes(api, r, api.Mul(diffBoundary, tierRatios[i].Ratio))
 		tierRatios[i].PrecomputedValue = api.Add(tierRatios[i-1].PrecomputedValue, current)
@@ -132,10 +132,10 @@ func getAndCheckTierRatiosQueryResults(
 	results := tierRatiosTable.Lookup(queries...)
 	collateralValue := api.Mul(userCollateral, assetPrice)
 	// results[0] is the lower boundary; bounded <2^128 by generateRapidArithmeticForCollateral.
-	cr := api.CmpNOp(collateralValue, results[0], 128, true)
+	cr := corecircuit.Cmp(api, collateralValue, results[0], 128)
 	api.AssertIsEqual(cr, api.Select(api.IsZero(collateralValue), 0, 1))
 	upperBoundaryValue := api.Select(api.IsZero(collateralFlag), results[3], MaxTierBoundaryValueFr)
-	api.AssertIsLessOrEqualNOp(collateralValue, upperBoundaryValue, 128, true)
+	corecircuit.AssertLessOrEqual(api, collateralValue, upperBoundaryValue, 128)
 	// results[4] is the ratio at the indicated tier.
 	diffValue := api.Mul(api.Sub(collateralValue, results[0]), results[4])
 	quotient := checkAndGetIntegerDivisionRes(api, r, diffValue)

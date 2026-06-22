@@ -159,7 +159,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 		// Strictly-increasing AssetIndex enforces uniqueness across the user's assets.
 		for j := 0; j < len(userAssets)-1; j++ {
 			r.Check(userAssets[j].AssetIndex, 16)
-			cr := api.CmpNOp(userAssets[j+1].AssetIndex, userAssets[j].AssetIndex, 16, true)
+			cr := corecircuit.Cmp(api, userAssets[j+1].AssetIndex, userAssets[j].AssetIndex, 16)
 			api.AssertIsEqual(cr, 1)
 		}
 
@@ -218,7 +218,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 		// Account-level solvency: TotalEquity ≥ TotalDebt in USD value.
 		// Trivially satisfied for spot users (debt=0). The defining T1
 		// constraint. NOp form (T4-style) for 128-bit scaled values.
-		api.AssertIsLessOrEqualNOp(totalUserDebt, totalUserEquity, 128, true)
+		corecircuit.AssertLessOrEqual(api, totalUserDebt, totalUserEquity, 128)
 
 		// Accumulate per-slot equity AND debt into the running AfterCex view.
 		for j := range b.CreateUserOps[i].AssetsForUpdateCex {
