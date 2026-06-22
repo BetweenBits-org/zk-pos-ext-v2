@@ -27,7 +27,9 @@
 ```
 M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REPORT.md`
       A: 해싱 비지배(Merkle ~2-15%); B: BN254 Poseidon2 ready·GKR 미정당; C: 비교 재정식화 46-57%
-  → M1  upstream gnark v0.15 base (비교자 std/math/cmp 이전 = 주권; COGS ~3%)
+  → M1  upstream gnark v0.15 base  🟢 브랜치 landed (`v2/m1-upstream-gnark-v015`)
+        — gnark v0.15.0 + gnark-crypto v0.20.1, fork replace 제거, 원조 Poseidon
+          vendor, `*NOp` 비교자 → sovereign helper. build/vet/test + 4모델 e2e green.
   → M2  독자 Poseidon2 stack (host + in-circuit gadget) — BN254 ready
   → M3  회로 산술 최적화: 비교 재정식화 (~46-57% 감축)  [(구) Poseidon2-GKR PoC = 보류]
   → M4  GPU 영구 통합 (upstream icicle v3.2.2)
@@ -35,17 +37,24 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
   → M6  독자 audit
 ```
 
-## Current State (2026-06-22 — M0 완료)
+## Current State (2026-06-22 — M1 브랜치 landed)
 
-- **문서 경로 재정렬 완료** (커밋 `39404e0`): 엔진이 repo 루트로 평탄화된 v2
-  레이아웃에 맞춰 docs/주석 경로 정정. ops 스크립트(scripts/ec2·tools/sweep)는
-  의도적으로 v1 nested 유지(박스 재프로비저닝 시 처리).
-- **M0 de-risk 완료** (커밋 `16758c2` + 본 roadmap 반영): spike A/B/C 측정.
-  **결론** — M3(Poseidon2-GKR) 보류, M2(BN254 Poseidon2) 유지, **비교 재정식화**
-  (46-57% 실측)를 신규 COGS 레버로 채택. 상세 `docs/M0_DERISK_REPORT.md`.
-- **다음 액션** = M1(upstream gnark v0.15 base) 착수, 또는 M0 잔여 확정(조건부
-  CmpNOp audit / production cap=500 재정식화 영향 / 통합 tamper fixture).
-- 측정 도구: `tools/hashshare`, `tools/cmpcost` (커밋됨, 재현 가능).
+- **M0 de-risk 완료** (커밋 `16758c2` + roadmap 반영): spike A/B/C. 결론 —
+  M3(Poseidon2-GKR) 보류, M2(BN254 Poseidon2) 유지, **비교 재정식화**(46-57%
+  실측)를 COGS 레버로 채택. 상세 `docs/M0_DERISK_REPORT.md`.
+- **M1 upstream 이전 = 브랜치 `v2/m1-upstream-gnark-v015` 에 landed** (커밋
+  `62fd1fa`·`ed33098`·`7bbc71c` + go.mod bump). 계획·결정·잔여 = `docs/M1_MIGRATION_PLAN.md`.
+  - **stack**: bnb fork(gnark v0.10) → **upstream gnark v0.15.0 + gnark-crypto v0.20.1**.
+    replace 디렉티브 제거. `go` directive 1.22 → **1.25.7**(gnark-crypto 요구).
+  - **주권**: 원조 Poseidon(host `core/poseidon`, circuit `core/circuit/poseidon`)
+    vendor + KAT freeze; fork `*NOp` 비교자 → sovereign `core/circuit/cmp.go`.
+  - **검증**: `go build`/`vet`/`test -short` green; 4모델 setup + t1 e2e(prove/verify) green.
+  - **의도적 보류**: (a) **비교 재정식화 46-57% COGS** = M3(supervised, cmp.go 한-곳
+    body-swap seam 준비됨). (b) **GPU/icicle** = M4(`prove_icicle.go` 미변경, `-tags
+    icicle` 빌드는 upstream icicle v3 전제). (c) 재-ceremony = M5.
+- **다음 액션** = **M2**(독자 Poseidon2 stack, BN254 ready) 착수, 또는 M1 마무리
+  (사용자 리뷰 후 브랜치 merge / **D-M1-2 결정 재확인** = 46% 를 M3로 미룬 것).
+- 측정 도구: `tools/hashshare`, `tools/cmpcost`(sovereign helper로 이전, 재현 가능).
 
 ## 가드레일 (PRODUCTION_ROADMAP.md §3)
 

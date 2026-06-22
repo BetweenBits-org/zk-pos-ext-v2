@@ -116,9 +116,14 @@ leaf·SMT 노드·batch commitment는 전부 원조 Poseidon. → **stale fork�
 ### Milestone chain
 ```
 M0 de-risk ✅ 완료 (결과 위)
-  → M1 upstream gnark v0.15 base (비교자 std/math/cmp 이전 = 주권 목적; COGS 효과 ~3%, spike C)
+  → M1 upstream gnark v0.15 base 🟢 브랜치 landed (`v2/m1-upstream-gnark-v015`, `docs/M1_MIGRATION_PLAN.md`)
+       — gnark v0.15.0 + gnark-crypto v0.20.1, fork replace 제거. 원조 Poseidon
+         (host+circuit) vendor + KAT freeze(해시 정체성 보존; 변경은 M2). fork `*NOp`
+         비교자 → sovereign `core/circuit/cmp.go`(충실 이식, COGS-중립). build/vet/
+         test + 4모델 e2e green. **비교 재정식화(46-57%)는 M3로 분리**(D-M1-2).
   → M2 독자 Poseidon2 stack (host + in-circuit gadget) — BN254 ready (gnark v0.15, spike B)
   → M3 회로 산술 최적화: 비교 재정식화 (≤/< → rangecheck(차이), ~46-57% 제약 감축, spike C)
+       — M1이 `core/circuit/cmp.go`에 한-곳 body-swap seam 준비. supervised audit 후 적용.
        └ (구) Poseidon2-GKR PoC = de-risk 미통과로 보류 (parked; M4 후 또는 배치당 해시 10×↑ 시 재평가)
   → M4 GPU 영구 통합 (upstream icicle v3.2.2, gpu wire)
   → M5 ceremony 리허설 (4모델 재-setup)
@@ -158,6 +163,7 @@ v2 로드맵 자체가 **출시 전 세일즈 차별화** — "독자 audit 엔�
 | D5 | **gnark 보안권고 remediation → v2** | upstream 이전과 불가분 |
 | D6 | **PRODUCTION_ROADMAP.md 전면 재작성**, 1차 이력 → frozen 문서 | 본 재편 |
 | D7 | **M0 de-risk 완료 → M3(Poseidon2-GKR) 보류, 비교 재정식화 채택** (North star·M3 갱신) | spike A/B/C 측정; `docs/M0_DERISK_REPORT.md` |
+| D8 | **M1 upstream 이전 = 브랜치 landed** (gnark v0.15.0/gnark-crypto v0.20.1; 원조 Poseidon vendor; `*NOp`→sovereign helper). **D-M1-2**: 비교 재정식화(46-57% COGS)는 M1에 흡수하지 않고 **supervised M3로 분리**(autonomous-run soundness 안전). | `docs/M1_MIGRATION_PLAN.md`; 커밋 `62fd1fa`/`ed33098`/`7bbc71c`+ |
 
 ## 5. Gate Register (go-forward)
 
@@ -171,7 +177,7 @@ forward-relevant open gate만.
 | **G16** Module composition compatibility | v1/v2 | deferred | 첫 multi-module composition 시 process 확정. |
 | **G20** RiskPolicy operator pin (B-wire) | **v1** | deferred (pull) | B-core landed. 잔여 = profile.toml `[risk_policy] commitment` 필드 + snapshot-load reject. **(구) item 'T2 setup 재실행'은 D3로 소멸.** 첫 operator-enforced 정책 고객 전 close. |
 | **G15** Prove-path GPU 가속 | → v2 | **superseded by G21** | GPU 영구 통합이 v2 재플랫폼에 흡수(§3 M4). |
-| **G21** **Engine Sovereignty Pivot (v2)** | **v2** | **open (M0 완료)** | upstream gnark v0.15 + 독자 Poseidon2(BN254 ready) + GPU + 독자 audit. **M0 de-risk 완료(2026-06-22)**: Poseidon2-GKR(M3) **보류**(상한 ≤15%, 고정비 1-10M 상쇄, BN254 미성숙) → **비교 재정식화**(~46-57% 실측, 패턴 soundness 실증)로 COGS 레버 교체. 분해 불가(Poseidon 갭) 유지. cutover = `min(보안부채, prove-COGS deal-block)`. 상세 `docs/M0_DERISK_REPORT.md`. |
+| **G21** **Engine Sovereignty Pivot (v2)** | **v2** | **open (M1 landed)** | upstream gnark v0.15 + 독자 Poseidon2(BN254 ready) + GPU + 독자 audit. **M1 브랜치 landed(2026-06-22)**: upstream gnark v0.15.0/gnark-crypto v0.20.1 이전 완료, 원조 Poseidon vendor(해시 정체성 보존), `*NOp`→sovereign helper, build/vet/test+4모델 e2e green (`docs/M1_MIGRATION_PLAN.md`). **M0 de-risk(2026-06-22)**: Poseidon2-GKR(M3) **보류**(상한 ≤15%, 고정비 1-10M 상쇄, BN254 미성숙) → **비교 재정식화**(~46-57% 실측, 패턴 soundness 실증)로 COGS 레버 교체. 분해 불가(Poseidon 갭) 유지. cutover = `min(보안부채, prove-COGS deal-block)`. 상세 `docs/M0_DERISK_REPORT.md`. |
 
 ### Gate → Track
 ```text

@@ -123,11 +123,11 @@ M1 의 충실 이식은 M3 의 비용 0 전제이자 깨끗한 seam 이다. `Cmp
 
 | # | 슬라이스 | 스택 | 검증 | 상태 |
 |---|---|---|---|---|
-| 1 | 플랜 문서 + `.gitignore .artifacts/*.pprof` | — | (docs) | ☐ |
-| 2 | 원조 Poseidon vendor(host+circuit) + import 스왑 + **등가성 테스트**(vendored==fork) | fork | build/vet/test green | ☐ |
-| 3 | `core/circuit/cmp.go`(`AssertLessOrEqual`,`Cmp`) + 27 사이트 이전 + **등가성 테스트**(helper==fork NOp) | fork | build/vet/test green | ☐ |
-| 4 | go.mod → upstream v0.15/v0.20, replace 제거, `*Table`→`Table`(6), `go mod tidy`, 잔여 diff | **upstream** | 기본빌드 build/vet/test green | ☐ |
-| 5 | HANDOFF + 로드맵 progress 갱신 | — | (docs) | ☐ |
+| 1 | 플랜 문서 + `.gitignore *.pprof` | — | (docs) | ✅ `62fd1fa` |
+| 2 | 원조 Poseidon vendor(host+circuit) + import 스왑(26) + **KAT freeze**(host + circuit↔host) | fork | build/vet/test green | ✅ `ed33098` |
+| 3 | `core/circuit/cmp.go`(`AssertLessOrEqual`,`Cmp`) + 27 사이트 이전 + **soundness 테스트** | fork | build/vet/test + 4모델 e2e green | ✅ `7bbc71c` |
+| 4 | go.mod → **gnark v0.15.0 / gnark-crypto v0.20.1**, replace 제거, `*Table`→`Table`(6), cmpcost 이전, `go mod tidy` | **upstream** | build/vet/test-short green; 4모델 e2e green | 진행 |
+| 5 | HANDOFF + 로드맵 progress 갱신 | — | (docs) | 진행 |
 
 ### 검증 기준 (AGENTS.md)
 ```bash
@@ -163,4 +163,16 @@ go test -short ./...
 
 ## 7. 진행 로그
 
-- 2026-06-22 — 슬라이스 1 착수(본 문서 + gitignore). 이하 슬라이스 진행 시 갱신.
+- 2026-06-22 — 슬라이스 1~4 완료 (브랜치 `v2/m1-upstream-gnark-v015`).
+  - **결과**: 엔진(`core/`+`pkg/`)이 **upstream gnark v0.15.0 + gnark-crypto
+    v0.20.1** 위에서 `go build`/`go vet`/`go test -short` green. 4모델
+    setup smoke + t1 full e2e(prove/verify) green(fork·upstream 양쪽 확인).
+  - **fork 종속 제거**: `*NOp` 비교자 → sovereign helper, 원조 Poseidon
+    (host+circuit) → vendor, replace 디렉티브 제거. fork-전용 심볼 0.
+  - **부수 변화(예상)**: `go` directive 1.22 → **1.25.7**(gnark-crypto v0.20
+    요구). icicle indirect deps(`ingonyama-zk/icicle`,`iciclegnark`)는 기본
+    빌드에서 **드롭**됨(M4에서 upstream icicle v3로 재도입).
+  - **measurement 도구**: `tools/cmpcost` 를 sovereign helper 로 이전(upstream
+    재측정 가능). `tools/hashshare` 등 나머지는 무변경 컴파일.
+  - **미반영(후속)**: `prove_icicle.go`(`//go:build icicle`)는 손대지 않음 —
+    `-tags icicle` 빌드는 upstream icicle v3 전제라 **M4**. 기본 빌드는 영향 없음.
