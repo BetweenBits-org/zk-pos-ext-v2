@@ -1,6 +1,7 @@
 // Command cmpcost measures the per-operation R1CS constraint cost of the
-// current (bnb-chain gnark fork) comparison/rangecheck primitives used by
-// the solvency circuits (M0 spike C: COGS lever of M1 comparator rework).
+// engine's sovereign comparison primitives (core/circuit.AssertLessOrEqual /
+// Cmp) vs the rangecheck reformulation, on the upstream gnark v0.15 stack
+// (M0 spike C: COGS lever of the M3 comparator rework).
 //
 // It compiles a circuit of N identical ops at two N values and reports the
 // marginal per-op cost (slope), isolating it from fixed overhead.
@@ -19,6 +20,8 @@ import (
 	"github.com/consensys/gnark/frontend"
 	"github.com/consensys/gnark/frontend/cs/r1cs"
 	"github.com/consensys/gnark/std/rangecheck"
+
+	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
 )
 
 type opCircuit struct {
@@ -29,13 +32,13 @@ type opCircuit struct {
 
 func (c *opCircuit) Define(api frontend.API) error {
 	switch c.op {
-	case "leq64": // AssertIsLessOrEqualNOp(a,b,64,omitRangeCheck) — T4's per-asset/per-user ≤ check
+	case "leq64": // AssertLessOrEqual(a,b,64) — T4's per-asset/per-user ≤ check
 		for i := range c.A {
-			api.AssertIsLessOrEqualNOp(c.A[i], c.B[i], 64, true)
+			corecircuit.AssertLessOrEqual(api, c.A[i], c.B[i], 64)
 		}
-	case "cmp16": // CmpNOp(a,b,16,omitRangeCheck) — T4's strictly-increasing AssetIndex check
+	case "cmp16": // Cmp(a,b,16) — T4's strictly-increasing AssetIndex check
 		for i := range c.A {
-			_ = api.CmpNOp(c.A[i], c.B[i], 16, true)
+			_ = corecircuit.Cmp(api, c.A[i], c.B[i], 16)
 		}
 	case "rc64": // commit-based range check, 64-bit — baseline (expected unchanged upstream)
 		r := rangecheck.New(api)
@@ -44,7 +47,7 @@ func (c *opCircuit) Define(api frontend.API) error {
 		}
 	case "leq128": // current ≤ at 128-bit (T4's totalDebt ≤ totalCollateral)
 		for i := range c.A {
-			api.AssertIsLessOrEqualNOp(c.A[i], c.B[i], 128, true)
+			corecircuit.AssertLessOrEqual(api, c.A[i], c.B[i], 128)
 		}
 	case "subrc64": // reformulation: a≤b  ==  rangecheck(b-a, 64)
 		r := rangecheck.New(api)

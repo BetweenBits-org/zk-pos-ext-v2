@@ -90,7 +90,7 @@ func checkAndGetIntegerDivisionRes(api API, r frontend.Rangechecker, dividend Va
 // Identical algorithm to t4's helper — only "one bucket per call" vs
 // t4 calling this thrice (loan/margin/pm).
 func getAndCheckTierRatiosQueryResults(
-	api API, r frontend.Rangechecker, tierRatiosTable *logderivlookup.Table,
+	api API, r frontend.Rangechecker, tierRatiosTable logderivlookup.Table,
 	assetIndex, userCollateral, collateralIndex, collateralFlag, assetPrice, collateralTierRatiosLen Variable,
 ) Variable {
 	numOfTierRatioFields := 3
@@ -118,7 +118,7 @@ func getAndCheckTierRatiosQueryResults(
 // logderiv lookup table consumed by getAndCheckTierRatiosQueryResults.
 // One dummy (0,0,0) tuple prepended per asset, then (BoundaryValue,
 // Ratio, PrecomputedValue) for each tier.
-func constructCollateralTierRatiosLookupTable(api API, cexAssetInfo []CexAssetInfo) *logderivlookup.Table {
+func constructCollateralTierRatiosLookupTable(api API, cexAssetInfo []CexAssetInfo) logderivlookup.Table {
 	t := logderivlookup.New(api)
 	for i := 0; i < len(cexAssetInfo); i++ {
 		for j := 0; j < 3; j++ {

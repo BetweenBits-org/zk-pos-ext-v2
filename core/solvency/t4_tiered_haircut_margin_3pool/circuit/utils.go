@@ -116,7 +116,7 @@ func checkAndGetIntegerDivisionRes(api API, r frontend.Rangechecker, dividend Va
 // zeros prepended per asset, then (Boundary, Ratio, Precomputed)*tierCount.
 // Indexes in UserAssetInfo are 1-based to point past the dummy tuple.
 func getAndCheckTierRatiosQueryResults(
-	api API, r frontend.Rangechecker, tierRatiosTable *logderivlookup.Table,
+	api API, r frontend.Rangechecker, tierRatiosTable logderivlookup.Table,
 	assetIndex, userCollateral, collateralIndex, collateralFlag, assetPrice, collateralTierRatiosLen Variable,
 ) Variable {
 	numOfTierRatioFields := 3
@@ -152,7 +152,7 @@ func getAndCheckTierRatiosQueryResults(
 // (BoundaryValue, Ratio, PrecomputedValue) for each tier. The dummy
 // tuple lets index 0 mean "no tier hit yet" (a sentinel) without
 // requiring a CmpNOp on the lookup index itself.
-func constructLoanTierRatiosLookupTable(api API, cexAssetInfo []CexAssetInfo) *logderivlookup.Table {
+func constructLoanTierRatiosLookupTable(api API, cexAssetInfo []CexAssetInfo) logderivlookup.Table {
 	t := logderivlookup.New(api)
 	for i := 0; i < len(cexAssetInfo); i++ {
 		for j := 0; j < 3; j++ {
@@ -167,7 +167,7 @@ func constructLoanTierRatiosLookupTable(api API, cexAssetInfo []CexAssetInfo) *l
 	return t
 }
 
-func constructMarginTierRatiosLookupTable(api API, cexAssetInfo []CexAssetInfo) *logderivlookup.Table {
+func constructMarginTierRatiosLookupTable(api API, cexAssetInfo []CexAssetInfo) logderivlookup.Table {
 	t := logderivlookup.New(api)
 	for i := 0; i < len(cexAssetInfo); i++ {
 		for j := 0; j < 3; j++ {
@@ -182,7 +182,7 @@ func constructMarginTierRatiosLookupTable(api API, cexAssetInfo []CexAssetInfo) 
 	return t
 }
 
-func constructPortfolioTierRatiosLookupTable(api API, cexAssetInfo []CexAssetInfo) *logderivlookup.Table {
+func constructPortfolioTierRatiosLookupTable(api API, cexAssetInfo []CexAssetInfo) logderivlookup.Table {
 	t := logderivlookup.New(api)
 	for i := 0; i < len(cexAssetInfo); i++ {
 		for j := 0; j < 3; j++ {
