@@ -137,8 +137,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 		// Strictly-increasing AssetIndex enforces uniqueness.
 		for j := 0; j < len(userAssets)-1; j++ {
 			r.Check(userAssets[j].AssetIndex, 16)
-			cr := corecircuit.Cmp(api, userAssets[j+1].AssetIndex, userAssets[j].AssetIndex, 16)
-			api.AssertIsEqual(cr, 1)
+			corecircuit.AssertLess(api, r, userAssets[j].AssetIndex, userAssets[j+1].AssetIndex, 16)
 		}
 
 		// Pack 15 asset indexes per field element, then hash.

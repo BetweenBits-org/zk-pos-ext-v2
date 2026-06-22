@@ -21,13 +21,24 @@ func (c *leqCircuit) Define(api frontend.API) error {
 	return nil
 }
 
-type cmpCircuit struct {
-	A, B     frontend.Variable
-	Expected frontend.Variable
+type lessCircuit struct{ A, B frontend.Variable }
+
+func (c *lessCircuit) Define(api frontend.API) error {
+	r := rangecheck.New(api)
+	corecircuit.AssertLess(api, r, c.A, c.B, cmpTestBits)
+	return nil
 }
 
-func (c *cmpCircuit) Define(api frontend.API) error {
-	api.AssertIsEqual(corecircuit.Cmp(api, c.A, c.B, cmpTestBits), c.Expected)
+// sentinelCircuit replicates the P3 sentinel-tier reformulation
+// (docs/M3_REFORMULATION.md §2-P3): Coll >= Lower, with equality allowed only
+// when Coll == 0. Equivalent to the original Cmp(Coll,Lower)==Select(IsZero,0,1).
+type sentinelCircuit struct{ Coll, Lower frontend.Variable }
+
+func (c *sentinelCircuit) Define(api frontend.API) error {
+	r := rangecheck.New(api)
+	diff := api.Sub(c.Coll, c.Lower)
+	r.Check(diff, 128)
+	api.AssertIsEqual(api.IsZero(diff), api.IsZero(c.Coll))
 	return nil
 }
 
@@ -59,8 +70,8 @@ func TestAssertLessOrEqual(t *testing.T) {
 		{5, 10, true},  // a < b
 		{10, 10, true}, // a == b (≤ accepts equality)
 		{0, 0, true},
-		{10, 5, false},  // a > b  -> MUST reject
-		{1, 0, false},   // a > b
+		{10, 5, false}, // a > b  -> MUST reject
+		{1, 0, false},  // a > b
 	}
 	for _, tc := range cases {
 		err := solve(t, &leqCircuit{}, &leqCircuit{A: tc.a, B: tc.b})
@@ -73,25 +84,52 @@ func TestAssertLessOrEqual(t *testing.T) {
 	}
 }
 
-// TestCmp is the correctness gate for the sovereign 3-way comparator:
-// it must return -1/0/1 for a<b / a==b / a>b, and reject any other claimed
-// result.
-func TestCmp(t *testing.T) {
+// TestAssertLess is the soundness gate for the strict < reformulation (the
+// asset-ordering sites): a < b accepted, a == b and a > b rejected. Rejecting
+// equality is what makes it strict (b-a-1 = -1 wraps).
+func TestAssertLess(t *testing.T) {
 	cases := []struct {
-		a, b, want int
+		a, b int
+		ok   bool
 	}{
-		{5, 10, -1},
-		{10, 10, 0},
-		{10, 5, 1},
+		{5, 10, true}, // a < b
+		{0, 1, true},
+		{10, 10, false}, // a == b -> reject (strict)
+		{10, 5, false},  // a > b  -> reject
 	}
 	for _, tc := range cases {
-		if err := solve(t, &cmpCircuit{}, &cmpCircuit{A: tc.a, B: tc.b, Expected: tc.want}); err != nil {
-			t.Errorf("Cmp(%d,%d): want %d accepted, got %v", tc.a, tc.b, tc.want, err)
+		err := solve(t, &lessCircuit{}, &lessCircuit{A: tc.a, B: tc.b})
+		switch {
+		case tc.ok && err != nil:
+			t.Errorf("AssertLess(%d,%d): want accept, got %v", tc.a, tc.b, err)
+		case !tc.ok && err == nil:
+			t.Errorf("AssertLess(%d,%d): want reject, got accept", tc.a, tc.b)
 		}
-		// A definitely-wrong claimed result (outside the actual value) must reject.
-		wrong := tc.want + 2
-		if err := solve(t, &cmpCircuit{}, &cmpCircuit{A: tc.a, B: tc.b, Expected: wrong}); err == nil {
-			t.Errorf("Cmp(%d,%d): claimed wrong result %d should reject", tc.a, tc.b, wrong)
+	}
+}
+
+// TestSentinelLowerBound is the soundness gate for the P3 sentinel-tier
+// reformulation: it must accept exactly the cases the original 3-way
+// Cmp==Select(IsZero,0,1) accepted — coll>lower when nonzero, or coll==lower==0.
+func TestSentinelLowerBound(t *testing.T) {
+	cases := []struct {
+		coll, lower int
+		ok          bool
+	}{
+		{5, 3, true}, // coll > lower, nonzero
+		{0, 0, true}, // sentinel: both zero (coll==lower==0)
+		{1, 0, true},
+		{5, 5, false}, // coll == lower but coll != 0 -> reject
+		{0, 3, false}, // coll < lower (and coll==0, lower!=0) -> reject
+		{3, 5, false}, // coll < lower -> reject
+	}
+	for _, tc := range cases {
+		err := solve(t, &sentinelCircuit{}, &sentinelCircuit{Coll: tc.coll, Lower: tc.lower})
+		switch {
+		case tc.ok && err != nil:
+			t.Errorf("sentinel(coll=%d,lower=%d): want accept, got %v", tc.coll, tc.lower, err)
+		case !tc.ok && err == nil:
+			t.Errorf("sentinel(coll=%d,lower=%d): want reject, got accept", tc.coll, tc.lower)
 		}
 	}
 }

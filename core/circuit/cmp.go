@@ -1,8 +1,6 @@
 package circuit
 
 import (
-	"math/big"
-
 	"github.com/consensys/gnark/frontend"
 )
 
@@ -25,24 +23,16 @@ func AssertLessOrEqual(api API, r frontend.Rangechecker, v, bound Variable, maxB
 	r.Check(api.Sub(bound, v), maxBits)
 }
 
-// Cmp returns the three-way comparison of i1 and i2 (assumed range-checked
-// to maxBits by the caller): 0 if i1 == i2, 1 if i1 > i2, -1 if i1 < i2.
-// Sovereign re-home of the bnb-fork extension api.CmpNOp(i1, i2, maxBits,
-// true) — a faithful 1:1 port using standard gnark primitives.
+// AssertLess constrains a < b (strict), where a and b are assumed already
+// range-checked to maxBits by the caller.
 //
-// Encoding (identical to the fork): with c = 2^maxBits,
+// M3 reformulation: a < b  ⟺  a ≤ b-1  ⟺  rangecheck(b - a - 1, maxBits) under
+// the precondition a,b ∈ [0,2^maxBits). The -1 makes it strict: if a == b then
+// b-a-1 = -1 wraps below 0 and the rangecheck fails; if a > b it wraps further.
+// This replaces the 3-way Cmp at the strictly-increasing asset-ordering sites
+// (which asserted Cmp(next,cur)==1). See docs/M3_REFORMULATION.md §2-P2.
 //
-//	res    = i1 + c - i2
-//	bit maxBits of res is 1 iff i1 > i2 (when i1 != i2)
-//
-// The IsZero on (i1 - i2) selects the equality case. This is the one
-// comparison shape that is NOT a single-rangecheck reformulation target
-// (it returns a value consumed downstream — see the sentinel-tier sites
-// t4/t3 utils); its M3 optimization needs a dedicated per-site audit.
-func Cmp(api API, i1, i2 Variable, maxBits int) Variable {
-	c := new(big.Int).Lsh(big.NewInt(1), uint(maxBits)) // 2^maxBits
-	isEqual := api.IsZero(api.Sub(i1, i2))
-	res := api.Sub(api.Add(i1, c), i2) // i1 + 2^maxBits - i2
-	resBits := api.ToBinary(res, maxBits+1)
-	return api.Select(isEqual, 0, api.Select(resBits[maxBits], 1, -1))
+// r must be the circuit's shared rangechecker (see AssertLessOrEqual).
+func AssertLess(api API, r frontend.Rangechecker, a, b Variable, maxBits int) {
+	r.Check(api.Sub(b, a, 1), maxBits)
 }

@@ -105,8 +105,12 @@ func getAndCheckTierRatiosQueryResults(
 	}
 	results := tierRatiosTable.Lookup(queries...)
 	collateralValue := api.Mul(userCollateral, assetPrice)
-	cr := corecircuit.Cmp(api, collateralValue, results[0], 128)
-	api.AssertIsEqual(cr, api.Select(api.IsZero(collateralValue), 0, 1))
+	// collateralValue ≥ results[0], with equality only when collateralValue == 0
+	// (the dummy sentinel tier, results[0]==0). Reformulation of the original
+	// 3-way Cmp == Select(IsZero(coll),0,1) — docs/M3_REFORMULATION.md §2-P3.
+	collDiff := api.Sub(collateralValue, results[0])
+	r.Check(collDiff, 128)
+	api.AssertIsEqual(api.IsZero(collDiff), api.IsZero(collateralValue))
 	upperBoundaryValue := api.Select(api.IsZero(collateralFlag), results[3], MaxTierBoundaryValueFr)
 	corecircuit.AssertLessOrEqual(api, r, collateralValue, upperBoundaryValue, 128)
 	diffValue := api.Mul(api.Sub(collateralValue, results[0]), results[4])

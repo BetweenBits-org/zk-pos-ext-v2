@@ -37,9 +37,10 @@ func (c *opCircuit) Define(api frontend.API) error {
 		for i := range c.A {
 			corecircuit.AssertLessOrEqual(api, r, c.A[i], c.B[i], 64)
 		}
-	case "cmp16": // Cmp(a,b,16) — T4's strictly-increasing AssetIndex check
+	case "cmp16": // AssertLess(a,b,16) — T4's strictly-increasing AssetIndex check
+		r := rangecheck.New(api)
 		for i := range c.A {
-			_ = corecircuit.Cmp(api, c.A[i], c.B[i], 16)
+			corecircuit.AssertLess(api, r, c.A[i], c.B[i], 16)
 		}
 	case "rc64": // commit-based range check, 64-bit — baseline (expected unchanged upstream)
 		r := rangecheck.New(api)
