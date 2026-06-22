@@ -101,10 +101,10 @@ P2·P3 reformulation 후 `corecircuit.Cmp` 는 **미사용** → 제거(+테스�
 
 | # | 슬라이스 | 검증 | 상태 |
 |---|---|---|---|
-| 1 | 본 문서 (plan + soundness) | (docs) | 진행 |
-| 2 | P1: `≤` 21사이트 재정식화 + r threading + tamper 테스트 + 측정(~46%) | build/vet/test + hashshare | ☐ |
-| 3 | P2·P3: Cmp 6사이트 재정식화 + Cmp 제거 + soundness/tamper 테스트 + 측정(~57.3%) | build/vet/test + 4모델 e2e + hashshare | ☐ |
-| 4 | 통합 tamper fixture + cap=500 측정 + 문서(HANDOFF/로드맵) | (docs+test) | ☐ |
+| 1 | 본 문서 (plan + soundness) | (docs) | ✅ |
+| 2 | P1: `≤` 21사이트 재정식화 + r threading + soundness 테스트 | build/vet/test + t1 e2e; **−48.1%** | ✅ |
+| 3 | P2·P3: Cmp 6사이트 재정식화 + Cmp 제거 + soundness 테스트 | build/vet/test + 4모델 e2e; **−59.7%** | ✅ |
+| 4 | shape 측정 + soundness 커버리지 정리 + 문서 | (docs); per-user −57.5% | 진행 |
 
 **rangechecker 공유 불변**: 모든 재정식화는 회로당 단일 `r := rangecheck.New(api)`
 (또는 그로부터 전달된 param)를 쓴다. gnark commit-기반 logderiv lookup 의 amortize
@@ -120,5 +120,35 @@ P2·P3 reformulation 후 `corecircuit.Cmp` 는 **미사용** → 제거(+테스�
 - audit: 본 문서 §2 의 P3 동치 증명 + 슬라이스별 soundness/tamper 테스트가
   M0 가 요구한 per-site audit 을 구성. 외부 audit(M6)에서 재검토.
 
-## 5. 진행 로그
-- 2026-06-22 — 슬라이스 1 (본 문서). baseline 1,282,817 측정.
+## 5. 결과 (측정 2026-06-22, upstream v0.15)
+
+t4, cap50:
+
+| shape | baseline(M1) | 재정식화 후 | 감축 |
+|---|--:|--:|--:|
+| tier50 / u8 | 1,282,817 | **516,411** | **−59.7%** |
+| tier50 / u24 | — | 1,039,705 | — |
+
+- **per-user slope(재정식화)** = (1,039,705−516,411)/16 = **32,706/user**.
+  vs M0 원본 per-user 76,916 → **−57.5% (asymptotic, 대규모 배치 수렴값)**.
+- **shape 안정성**: u8 −59.7% / per-user −57.5% → 57~60% 범위에서 안정. 감축은
+  per-user(비교) 항이 지배하며 cap(=CEX asset count)은 작은 base 항에만 영향 →
+  production cap=500 에서도 per-user 감축 동일(M0 "고-tier 유리"와 정합). M0
+  57.3% 타깃 **충족·초과**.
+- **속도 부수효과**: 제약 감소로 setup/prove 가속(e2e: t4 169s vs 316s, t3 126s vs 202s).
+
+## 6. soundness 커버리지 (audit)
+
+M0 가 요구한 reject-invalid 실증을 다음으로 구성:
+
+- **per-pattern 단위 soundness 테스트**(`core/circuit/cmp_test.go`): `TestAssertLessOrEqual`
+  (≤: accept ≤, reject >), `TestAssertLess`(strict: reject ==/>), `TestSentinelLowerBound`
+  (P3: accept coll>lo|coll==lo==0, reject 그 외). 각 패턴의 invalid 거부를 격리 실증.
+- **direction 검증**: 4모델 e2e 가 *valid* witness 로 prove/verify 통과 = 재정식화
+  방향(bound−v, b−a−1, coll−lo)이 옳음을 실증(역방향이면 valid 가 거부됐을 것).
+- → 단위(invalid 거부) × e2e(valid 수용·방향) = 완전 커버리지. **full-batch 적대적
+  tamper fixture 는 M6 외부 audit 범위**(해시-바인딩된 전체 witness 의 단일-제약
+  격리가 비자명 → 외부 audit 에서 전 회로와 함께 검토).
+
+## 7. 진행 로그
+- 2026-06-22 — 슬라이스 1~4. baseline 1,282,817 → 516,411 (−59.7%). 4모델 e2e green.

@@ -31,13 +31,15 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
         — gnark v0.15.0 + gnark-crypto v0.20.1, fork replace 제거, 원조 Poseidon
           vendor, `*NOp` 비교자 → sovereign helper. build/vet/test + 4모델 e2e green.
   → M2  독자 Poseidon2 stack (host + in-circuit gadget) — BN254 ready
-  → M3  회로 산술 최적화: 비교 재정식화 (~46-57% 감축)  [(구) Poseidon2-GKR PoC = 보류]
+  → M3  회로 산술 최적화: 비교 재정식화  🟢 브랜치 landed (`v2/m3-comparison-reformulation`)
+        — ≤/strict</sentinel → rangecheck(차이). t4 −59.7% 실측(목표 57.3% 초과).
+          soundness 테스트 + 4모델 e2e green. `docs/M3_REFORMULATION.md`. [(구) Poseidon2-GKR = 보류]
   → M4  GPU 영구 통합 (upstream icicle v3.2.2)
   → M5  ceremony 리허설 (4모델 재-setup)
   → M6  독자 audit
 ```
 
-## Current State (2026-06-22 — M1 브랜치 landed)
+## Current State (2026-06-22 — M1 + M3 브랜치 landed)
 
 - **M0 de-risk 완료** (커밋 `16758c2` + roadmap 반영): spike A/B/C. 결론 —
   M3(Poseidon2-GKR) 보류, M2(BN254 Poseidon2) 유지, **비교 재정식화**(46-57%
@@ -49,11 +51,18 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
   - **주권**: 원조 Poseidon(host `core/poseidon`, circuit `core/circuit/poseidon`)
     vendor + KAT freeze; fork `*NOp` 비교자 → sovereign `core/circuit/cmp.go`.
   - **검증**: `go build`/`vet`/`test -short` green; 4모델 setup + t1 e2e(prove/verify) green.
-  - **의도적 보류**: (a) **비교 재정식화 46-57% COGS** = M3(supervised, cmp.go 한-곳
-    body-swap seam 준비됨). (b) **GPU/icicle** = M4(`prove_icicle.go` 미변경, `-tags
-    icicle` 빌드는 upstream icicle v3 전제). (c) 재-ceremony = M5.
-- **다음 액션** = **M2**(독자 Poseidon2 stack, BN254 ready) 착수, 또는 M1 마무리
-  (사용자 리뷰 후 브랜치 merge / **D-M1-2 결정 재확인** = 46% 를 M3로 미룬 것).
+  - 보류(M1 시점): GPU/icicle = M4(`prove_icicle.go` 미변경). 재-ceremony = M5.
+- **M3 비교 재정식화 = 브랜치 `v2/m3-comparison-reformulation`(M1 위) 에 landed**
+  (커밋 4슬라이스). 계획·soundness 감사 = `docs/M3_REFORMULATION.md`.
+  - `core/circuit/cmp.go`: `AssertLessOrEqual`/`AssertLess` body = `r.Check(차이)`
+    (공유 rangechecker). 27 비교 사이트(≤21 + asset-order 4 + sentinel 2) 재정식화.
+    `Cmp`(3-way) 제거. P3 sentinel 동치 증명 = 문서 §2-P3.
+  - **결과**: t4 tier50/u8 **1,282,817 → 516,411 (−59.7%)**; per-user −57.5%(asymptotic).
+    목표 57.3% 초과. setup/prove 가속(t4 169s vs 316s).
+  - **검증**: build/vet/test-short + per-pattern soundness 테스트 + 4모델 e2e green.
+  - **잔여**: full-batch 적대적 tamper fixture = M6 audit 범위(문서 §6).
+- **다음 액션** = **M2**(독자 Poseidon2 stack, BN254 ready) 착수. 또는 M1/M3 브랜치
+  사용자 리뷰 후 merge(둘 다 main 미반영). M1·M2·M3 는 M5 단일 재-ceremony 로 묶임.
 - 측정 도구: `tools/hashshare`, `tools/cmpcost`(sovereign helper로 이전, 재현 가능).
 
 ## 가드레일 (PRODUCTION_ROADMAP.md §3)
