@@ -1,5 +1,5 @@
 // Command verifier is the CLI shim around pkg/verifier. The engine
-// logic lives in zkpor/pkg/verifier; this main parses flags, builds the
+// logic lives in pkg/verifier; this main parses flags, builds the
 // inputs the chosen mode needs (profile, config, keys opener, proof
 // store port, user-config source), and dispatches into that mode.
 //

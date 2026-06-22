@@ -8,7 +8,7 @@
 우선합니다. 세부는 `docs/01-project-context.md` 이하를 참조하세요.
 
 - 모듈: `github.com/BetweenBits-org/zk-pos-ext` (자립 Go 모듈, 자체 git 저장소)
-- 출발점: Binance OSS zk-PoR v2 (`circuit/`, `src/`) 를 표준화·일반화
+- 출발점: Binance OSS zk-PoR v2 를 표준화·일반화 (T4 회로의 upstream 출처)
 - 최신 릴리스 태그: `v0.2.0` (pre-1.0, API 변경 가능)
 
 ---
@@ -331,7 +331,7 @@ flowchart TB
 | `store/` | MySQL gorm — 유일 출하 adapter. gorm.Model 은 store row 에만 격리. |
 | `tools/` | **엔진 밖** ops 도구 — `plan`(용량 계획), `sweep`(보정). 환경 결합 수치는 여기. |
 | `scripts/` | smoke (`smoke.sh`) + EC2 측정 인프라 (`ec2/*`). |
-| `circuit/`, `src/` (상위 디렉터리) | Binance OSS legacy reference. **수정 금지**, 별도 Go 모듈. zkpor는 이를 import하지 않음. |
+| Binance OSS PoR v2 (외부 upstream) | T4 회로·trusted-setup lineage 의 출처. **v2 repo 에 없음**, import 안 함. 독자 audit·재-ceremony = v2 North star (G21). |
 
 의존 방향은 **위에서 아래로만**. 같은 층의 패키지끼리는 서로 import하지 않습니다
 (고객끼리 분리·모델끼리 분리).
@@ -493,7 +493,7 @@ flowchart LR
 zk-pos-ext 는 **자립 Go 모듈**입니다.
 
 - module path: `github.com/BetweenBits-org/zk-pos-ext`
-- 로컬 빌드/테스트: `cd zkpor && go build ./... && go test -short ./...`
+- 로컬 빌드/테스트: `go build ./... && go test -short ./...` (repo 루트)
 
 **다른 Go 모듈에서 import 할 때는, 자기 `go.mod` 에 아래 `replace` 2줄을
 반드시 추가해야 합니다.** (없으면 빌드 실패 또는 증명/검증이 깨짐.)
@@ -533,11 +533,9 @@ consumer 쪽에 `GOPRIVATE=github.com/BetweenBits-org/*` + git 인증 설정이 
 
 ## 부록 B — 빌드 · 테스트 · 스모크
 
-zkpor 는 자립 모듈이므로 모든 명령은 `zkpor/` 에서 실행합니다 (outer 모듈에서
-`./zkpor/...` 로 빌드하지 않음).
+엔진은 repo 루트의 자립 모듈이므로 모든 명령을 루트에서 실행합니다.
 
 ```bash
-cd zkpor
 go build ./...
 go vet ./...
 go test -short ./...

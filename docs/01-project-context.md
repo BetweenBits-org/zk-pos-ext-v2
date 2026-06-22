@@ -46,13 +46,13 @@ setup = c1 ⊕ c2 ⊕ c3 ⊕ c4       // universal mandatory (모든 model 공�
 ### Layer 1 — Universal mandatory (`c1..c4`)
 
 모든 솔밴시 모델이 enforce해야 하는 PoR substrate. 이 층은 model에 따라
-바뀌지 않으며 `zkpor/core/circuit/` + `zkpor/core/spec/` 의 frozen contract
+바뀌지 않으며 `core/circuit/` + `core/spec/` 의 frozen contract
 가 곧 c1..c4 의 정의다.
 
 | 항목 | 책임 |
 |---|---|
-| c1 — account tree 무결성 | Merkle proof verify/update (`zkpor/core/circuit/merkle.go`) |
-| c2 — commitment 무결성 | uint64 packing + batch commitment (`zkpor/core/circuit/commitment.go`) |
+| c1 — account tree 무결성 | Merkle proof verify/update (`core/circuit/merkle.go`) |
+| c2 — commitment 무결성 | uint64 packing + batch commitment (`core/circuit/commitment.go`) |
 | c3 — 배치 연속성 | before/after root chaining + batch-commitment public input |
 | c4 — 합계 등식 | `published_total[asset] == Σ_users user[asset]` (irreducible PoR claim) |
 
@@ -60,7 +60,7 @@ c4 (sum equality)는 PoR의 본질 — 어떤 모델·고객·모듈도 c4를 �
 
 ### Layer 2 — Catalog selection (`L[k]`)
 
-5-tier 솔밴시 모델 카탈로그(`zkpor/core/spec/solvency_models.go`)에서 **정확히
+5-tier 솔밴시 모델 카탈로그(`core/spec/solvency_models.go`)에서 **정확히
 하나를 선택**한다. 각 모델 `L[k]`는 자기 회로 정의로 c1..c4 위에 모델-특화
 제약을 얹는다 (예: t4_tiered_haircut_margin_3pool의 tier-haircut, 3-bucket collateral). `k = None`
 일 수도 있지만 v1 카탈로그의 5개 모델은 모두 명시적 제약을 추가한다.
@@ -101,7 +101,7 @@ zk 단독으로는 보장하지 않는 것 — 명시적으로 적는다.
 ## V1 Scope
 
 - **우선 대상**:
-  - `t4_tiered_haircut_margin_3pool` 모델 회로 이식 완료 (legacy `circuit/` → `zkpor/core/
+  - `t4_tiered_haircut_margin_3pool` 모델 회로 이식 완료 (legacy `circuit/` → `core/
     solvency/t4_tiered_haircut_margin_3pool/circuit/`).
   - `binance` 고객사 프로파일 end-to-end 동작 (snapshot CSV loader 포함).
   - 4개 서비스 (witness / prover / userproof / verifier) 가 신규 어댑터 기반
@@ -116,7 +116,7 @@ zk 단독으로는 보장하지 않는 것 — 명시적으로 적는다.
 - **확장이 깨지지 않도록 지금 지켜야 할 것**:
   - `SolvencyModelID` · `BatchShape` · `ConstraintModuleID` 명명 규약.
   - Key file naming `zkpor.<model>.<shape>[.<module>].{pk,vk,r1cs}`.
-  - `zkpor/core/spec/` 인터페이스 호환성 (추가 OK, 제거/변경은 versioned change).
+  - `core/spec/` 인터페이스 호환성 (추가 OK, 제거/변경은 versioned change).
   - Model = math, Profile = deployment 분리. 한 쪽이 다른 쪽 이름을 흡수
     하지 않는다.
 
@@ -128,7 +128,7 @@ zk 단독으로는 보장하지 않는 것 — 명시적으로 적는다.
 | 목표 고객 (2차) | 한국·EU·일본 규제 spot 거래소 — t1_simple_margin 모델로. |
 | 운영 형태 | managed SaaS — 엔진 통합 + 운영 컨설팅. 고객 인프라에 엔진 배포하되 운영은 우리. |
 | 핵심 SLA (잠정) | snapshot 입수 ~ proof publish 24h. customer onboarding 1~4개월. |
-| 통합 표면 | 고객은 `zkpor/profile/<customer>/` 패키지를 구현 (어댑터 N개). 코어는 우리가 관리. |
+| 통합 표면 | 고객은 `profile/<customer>/` 패키지를 구현 (어댑터 N개). 코어는 우리가 관리. |
 | Verifier 분배 | `.vk` + 명시적 model/shape/module ID. 검증은 고객사 또는 third-party가 자체 도구로 수행. |
 | 차별화 우위 | (1) customer 통합 비용 (2) audit trust. tech/UX는 후순위. |
 
@@ -270,7 +270,7 @@ reserve option 으로 가치 유지, 그러나 "주력 제품" 은 t1_simple_mar
 | Key file naming | `zkpor.<model>.<assetTier>_<usersPerBatch>[.<module>].{pk,vk,r1cs}` |
 | Legacy 호환 | ✅ R7 에서 LegacyKeyName 제거 — StandardKeyName 단일 사용. R3 의 production `.pk` 는 1회 마이그레이션 후 새 stem 사용. |
 | Identity 공개 | `AccountIDProvider.Scheme()` 으로 derivation 알고리즘 ID 공개. 사용자가 자기 ID 재현 가능해야. |
-| Adapter 패키지 | `zkpor/profile/<customer>/` 는 **단일 Go 패키지**. 한 customer = 한 import. |
+| Adapter 패키지 | `profile/<customer>/` 는 **단일 Go 패키지**. 한 customer = 한 import. |
 | 거래소명 분리 | 거래소 이름을 model id에 박지 않는다 (예: `t4_tiered_haircut_margin_3pool`, not `binance_v2`). |
 | Engine 스코프 | 엔진 프로그램만. 호스팅/UI/컴플라이언스 인증은 별도 product. |
 | POC 단계 | methodology Part 2 (POC) 적용 안 함. 검증된 Binance OSS 출발점이라 prototype 단계 부재. |

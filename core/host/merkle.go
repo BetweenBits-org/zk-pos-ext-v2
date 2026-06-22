@@ -3,7 +3,7 @@
 // gnark's frontend. Helpers in this package are universal across
 // solvency models. Model-specific off-circuit helpers (e.g. t4_tiered_haircut_margin_3pool
 // commitment packing) live under each model's sibling host subpackage
-// such as zkpor/core/solvency/t4_tiered_haircut_margin_3pool/host.
+// such as core/solvency/t4_tiered_haircut_margin_3pool/host.
 package host
 
 import (

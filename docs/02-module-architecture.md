@@ -12,10 +12,10 @@ ceremony / customer 마이그레이션 / 카탈로그 ID 변경이 동반된다.
 
 | 우선순위 | 문서 | 이 문서와의 관계 |
 |---:|---|---|
-| 1 | `zkpor/core/spec/` 코드 (frozen 계약) | 인터페이스 시그니처가 우선. 이 문서는 그 인터페이스의 사용 규약. |
-| 2 | `zkpor/docs/01-project-context.md` | 컨셉·strong guarantee. 이 문서는 그 컨셉의 module-layer 구체화. |
+| 1 | `core/spec/` 코드 (frozen 계약) | 인터페이스 시그니처가 우선. 이 문서는 그 인터페이스의 사용 규약. |
+| 2 | `docs/01-project-context.md` | 컨셉·strong guarantee. 이 문서는 그 컨셉의 module-layer 구체화. |
 | 3 | **이 문서 (`02-module-architecture.md`)** | module + profile 의 architecture lock. |
-| 4 | `zkpor/PRODUCTION_ROADMAP.md` | stage·timing. 이 문서의 lock 들은 ROADMAP 진행과 충돌해선 안 됨. |
+| 4 | `PRODUCTION_ROADMAP.md` | stage·timing. 이 문서의 lock 들은 ROADMAP 진행과 충돌해선 안 됨. |
 
 # 1. ConstraintModule 의 본성 — Add-Only
 

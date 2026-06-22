@@ -6,7 +6,7 @@
 // commitments for verifier / userproof / witness builders.
 //
 // Universal off-circuit helpers (e.g. Merkle proof verification) live
-// at zkpor/core/host. Anything t1_simple_margin-specific in layout
+// at core/host. Anything t1_simple_margin-specific in layout
 // (the 3-field per-asset record, the 1-field-per-asset CEX packing
 // with 192-bit (Equity, Debt, BasePrice) layout) belongs here.
 package host

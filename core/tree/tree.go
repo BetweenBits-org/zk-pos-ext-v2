@@ -6,7 +6,7 @@
 //
 // Used by the witness service (build) and userproof service
 // (per-account inclusion proofs). Verifier-side off-circuit Merkle
-// verification lives at zkpor/core/host — it does not need the full
+// verification lives at core/host — it does not need the full
 // tree, only the path-hashing primitive.
 package tree
 

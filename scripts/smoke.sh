@@ -27,8 +27,8 @@
 #
 # Prerequisites:
 #   - Docker (for the MySQL fixture)
-#   - Go ≥ the toolchain pin in zkpor/go.mod
-#   - This script is meant to run from the zkpor/ directory.
+#   - Go ≥ the toolchain pin in go.mod
+#   - This script is meant to run from the repo root.
 #
 # Exit codes are propagated: any failing stage aborts the run and the
 # script returns non-zero.

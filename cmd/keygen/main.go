@@ -1,5 +1,5 @@
 // Command keygen is the CLI shim around pkg/keygen. The engine logic
-// lives in zkpor/pkg/keygen; this main only parses flags and dispatches
+// lives in pkg/keygen; this main only parses flags and dispatches
 // into Run.
 //
 // Run for a customer profile + production shapes:

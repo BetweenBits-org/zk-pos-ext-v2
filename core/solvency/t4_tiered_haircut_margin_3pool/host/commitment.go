@@ -6,7 +6,7 @@
 // commitments for verifier / userproof / witness builders.
 //
 // Universal off-circuit helpers (e.g. Merkle proof verification) live
-// at zkpor/core/host. Anything model-specific in layout (the
+// at core/host. Anything model-specific in layout (the
 // t4_tiered_haircut_margin_3pool 6-tuple, the 3-bucket commitment packing, the tier
 // table padding) belongs here.
 package host

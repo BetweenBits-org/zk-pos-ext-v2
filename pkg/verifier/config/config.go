@@ -11,7 +11,7 @@
 // T3: 1-pool tiered; T4: 3-pool tiered).
 //
 // R12-A library extraction: this schema previously lived under
-// zkpor/cmd/verifier/config; it moved to pkg/verifier/config so other
+// cmd/verifier/config; it moved to pkg/verifier/config so other
 // in-process clients can import the verifier as a library without
 // dragging in cmd/main wiring.
 package config
@@ -71,6 +71,6 @@ func Parse(raw []byte) (*Config, error) {
 }
 
 // UserConfig (per-user inclusion-proof artifact) is defined per model
-// in zkpor/core/solvency/<model>/host so the userproof writer and
+// in core/solvency/<model>/host so the userproof writer and
 // verifier reader share one type. The verifier dispatches on
 // profile.Model to pick the matching runner.

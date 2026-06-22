@@ -1,5 +1,5 @@
 // Command witness is the CLI shim around pkg/witness. The engine
-// logic lives in zkpor/pkg/witness; this main parses flags, builds
+// logic lives in pkg/witness; this main parses flags, builds
 // every input the engine needs (profile, config, snapshot opener,
 // witness-queue port), and dispatches into Run.
 //

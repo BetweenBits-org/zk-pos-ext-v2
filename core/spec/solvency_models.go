@@ -19,7 +19,7 @@ type SolvencyModelID string
 // Solvency-model catalog (v1 FROZEN — R7).
 //
 // This is the public, audited list of models supported by the engine.
-// Each entry maps to a directory under zkpor/core/solvency/<id>/ and
+// Each entry maps to a directory under core/solvency/<id>/ and
 // to a published .pk/.vk pair per BatchShape.
 //
 // v1 freeze (R7) — the 4-entry list below is frozen. Any catalog change

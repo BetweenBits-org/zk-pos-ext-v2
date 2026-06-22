@@ -8,7 +8,7 @@
 
 | 우선순위 | 문서 | 이 문서와의 관계 |
 |---:|---|---|
-| 1 | `zkpor/core/spec/` 코드 (frozen 계약) | model ID + leaf shape + 인터페이스가 우선. |
+| 1 | `core/spec/` 코드 (frozen 계약) | model ID + leaf shape + 인터페이스가 우선. |
 | 2 | `01-project-context.md` | 컨셉·strong guarantee. 이 문서는 그 컨셉을 model 단위로 구체화. |
 | 3 | `02-module-architecture.md` | module 라이브러리. 이 문서는 model 카탈로그. 두 축은 직교. |
 | 4 | **이 문서** | model spec 의 industry reference + 일반화 트레일. |

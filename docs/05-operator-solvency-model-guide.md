@@ -463,7 +463,6 @@ default_price_scale × default_balance_scale == two_digit_price_scale × two_dig
    `insolvent.action`, `constraint.module=""` 그대로.
 9. **검증 실행** (sandbox 면 `GOCACHE` 를 writable path 로):
    ```bash
-   cd zkpor
    go test ./profile/declarative
    go build ./...
    go vet ./...

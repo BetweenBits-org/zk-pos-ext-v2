@@ -1,5 +1,5 @@
 // Command userproof is the CLI shim around pkg/userproof. The engine
-// logic lives in zkpor/pkg/userproof; this main parses flags, builds
+// logic lives in pkg/userproof; this main parses flags, builds
 // every input the engine needs (profile, config, snapshot opener,
 // user-proof store port), and dispatches into Run.
 //

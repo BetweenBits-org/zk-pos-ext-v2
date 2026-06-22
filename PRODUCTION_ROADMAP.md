@@ -12,13 +12,13 @@
 
 | 우선순위 | 문서 | 역할 |
 |---:|---|---|
-| 1 | `zkpor/core/spec/*` 코드 | frozen 계약 (인터페이스·카탈로그 상수·명명 규약). 코드가 source. |
-| 2 | `zkpor/docs/01-project-context.md` | 컨셉·scope·strong guarantee·preserve 결정. |
-| 3 | `zkpor/docs/02-module-architecture.md` | ConstraintModule + Profile architecture lock. |
-| 4 | **`zkpor/PRODUCTION_ROADMAP.md` (이 문서)** | **go-forward** stage·gate·deferred work 의 source-of-truth. |
-| 4b | `zkpor/PRODUCTION_ROADMAP_v1_FROZEN.md` | 1차 로드맵 **이력**(frozen). closed gate 의 결정 트레일은 여기. |
-| 5 | `zkpor/AGENTS.md`, `zkpor/CLAUDE.md` | agent contract / 자동 로드 메모리. |
-| 6 | `zkpor/HANDOFF.md` | 현재 시점 인수인계 (휘발성). |
+| 1 | `core/spec/*` 코드 | frozen 계약 (인터페이스·카탈로그 상수·명명 규약). 코드가 source. |
+| 2 | `docs/01-project-context.md` | 컨셉·scope·strong guarantee·preserve 결정. |
+| 3 | `docs/02-module-architecture.md` | ConstraintModule + Profile architecture lock. |
+| 4 | **`PRODUCTION_ROADMAP.md` (이 문서)** | **go-forward** stage·gate·deferred work 의 source-of-truth. |
+| 4b | `PRODUCTION_ROADMAP_v1_FROZEN.md` | 1차 로드맵 **이력**(frozen). closed gate 의 결정 트레일은 여기. |
+| 5 | `AGENTS.md`, `CLAUDE.md` | agent contract / 자동 로드 메모리. |
+| 6 | `HANDOFF.md` | 현재 시점 인수인계 (휘발성). |
 | 7 | `docs/06-units-and-scaling.md` 등 docs | 단위·방법론 reference. |
 
 ## 0. 재편 배경 — 1차 로드맵 완료

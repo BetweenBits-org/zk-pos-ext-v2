@@ -1,7 +1,7 @@
 # zkpor System Architecture (overview)
 
 **Snapshot 시점**: 2026-05-26 / R7 종결 직후 (V1 catalog freeze 완료).  
-**기준**: 코드 (`zkpor/` 트리) + `PRODUCTION_ROADMAP.md` stage 정의.
+**기준**: 코드 (repo 루트 트리) + `PRODUCTION_ROADMAP.md` stage 정의.
 
 R6 → R7 변경 요약:
 

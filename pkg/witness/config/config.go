@@ -5,7 +5,7 @@
 // declarative profile.toml (parsed into Options.Profile) instead.
 //
 // R12-A library extraction: this schema moved out from
-// zkpor/cmd/witness/config so other in-process clients can import the
+// cmd/witness/config so other in-process clients can import the
 // witness engine without dragging in cmd/main wiring.
 package config
 

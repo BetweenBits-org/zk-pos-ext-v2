@@ -8,7 +8,7 @@
 // follow-up slice will re-add the redis field if/when it lands.
 //
 // R12-A library extraction: this schema moved out from
-// zkpor/cmd/prover/config so other in-process clients can import the
+// cmd/prover/config so other in-process clients can import the
 // prover engine without dragging in cmd/main wiring.
 package config
 

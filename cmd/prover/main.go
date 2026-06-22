@@ -1,5 +1,5 @@
 // Command prover is the CLI shim around pkg/prover. The engine logic
-// lives in zkpor/pkg/prover; this main parses flags, builds every input
+// lives in pkg/prover; this main parses flags, builds every input
 // the engine needs (profile, config, keys opener, witness-queue +
 // proof-store ports), and dispatches into Run.
 //
