@@ -23,14 +23,14 @@ func (c *poseidon2Circuit) Define(api frontend.API) error {
 	return nil
 }
 
-// TestCircuitPoseidonMatchesHostKAT proves the vendored in-circuit Poseidon
-// reproduces the host hash identity (the host↔circuit invariant the engine
-// relies on): Poseidon(1,2) must equal the frozen host KAT[0]. Uses
-// Compile+Solve (no Setup/Prove), so it runs under -short and guards the
-// circuit gadget that the heavy e2e/setup smokes skip in short mode.
+// TestCircuitPoseidonMatchesHostKAT proves the in-circuit Poseidon2 reproduces
+// the host hash identity (the host↔circuit invariant the engine relies on):
+// Poseidon(1,2) must equal the frozen host KAT[0]. Uses Compile+Solve (no
+// Setup/Prove), so it runs under -short and guards the circuit gadget that the
+// heavy e2e/setup smokes skip in short mode.
 func TestCircuitPoseidonMatchesHostKAT(t *testing.T) {
 	want, ok := new(big.Int).SetString(
-		"7142104613055408817911962100316808866448378443474503659992478482890339429929", 10)
+		"4443443265955166080716935670700081889283598504231460571509928329665379862364", 10)
 	if !ok {
 		t.Fatal("bad expected literal")
 	}

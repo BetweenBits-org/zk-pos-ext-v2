@@ -1,16 +1,15 @@
-// Package poseidon is the engine's in-circuit original Poseidon hash gadget
-// over BN254 (frontend.Variable). It is the circuit-side counterpart of the
-// host hasher (core/poseidon) used for Merkle-proof verification, the
-// commitment scheme, and account-leaf hashing inside the zk circuit.
+// Package poseidon is the engine's in-circuit Poseidon2 hash gadget over BN254
+// (frontend.Variable). It is the circuit-side counterpart of the host hasher
+// (core/poseidon) used for Merkle-proof verification, the commitment scheme,
+// and account-leaf hashing inside the zk circuit.
 //
-// Provenance: vendored verbatim (M1, v2 sovereign line) from the
-// bnb-chain/gnark fork's std/hash/poseidon at
-// v0.10.1-0.20240910145009-4b5261061f04 (poseidon.go + constants/). Upstream
-// gnark v0.15 drops the original Poseidon (std/hash = mimc, poseidon2), so the
-// engine owns this copy to preserve hash identity across the upstream move.
-// The only edit vs the fork source is the constants import path (repointed to
-// this vendored sub-package). The hash-identity change to Poseidon2 is M2.
+// Implementation (M2, v2 sovereign line): upstream gnark v0.15
+// std/hash/poseidon2, Merkle-Damgard, default parameters — byte-identical to
+// the host hasher (TestPoseidon2HostMatchesCircuit), so the circuit reconstructs
+// exactly the digests the host bound into the witness. M1 vendored the original
+// Poseidon to cross the upstream move hash-neutrally; M2 replaced it with
+// Poseidon2 — a deliberate hash-identity change.
 //
-// Do NOT edit the round constants or permutation here — any change is a
-// hash-identity change requiring re-ceremony + re-audit (G21).
+// Do NOT change the construction or parameters — any change is a hash-identity
+// change requiring re-ceremony + re-audit (G21). See docs/M2_POSEIDON2.md.
 package poseidon
