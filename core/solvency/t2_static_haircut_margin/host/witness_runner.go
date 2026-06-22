@@ -9,10 +9,10 @@ import (
 	"sort"
 
 	corehost "github.com/BetweenBits-org/zk-pos-ext/core/host"
+	"github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
 	t2spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t2_static_haircut_margin/spec"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	bsmt "github.com/bnb-chain/zkbnb-smt"
-	"github.com/consensys/gnark-crypto/ecc/bn254/fr/poseidon"
 )
 
 // WitnessRunnerConfig is the T2 model-typed dependency bundle. T2

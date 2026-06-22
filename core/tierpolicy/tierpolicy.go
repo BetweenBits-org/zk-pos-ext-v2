@@ -36,8 +36,8 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
-	"github.com/consensys/gnark-crypto/ecc/bn254/fr/poseidon"
 )
 
 // PercentMultiplier is the haircut-ratio denominator: a Ratio of N means

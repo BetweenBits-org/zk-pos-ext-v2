@@ -18,8 +18,8 @@ import (
 
 	corehost "github.com/BetweenBits-org/zk-pos-ext/core/host"
 	"github.com/BetweenBits-org/zk-pos-ext/core/io/vfs"
+	"github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
 	"github.com/consensys/gnark-crypto/ecc"
-	"github.com/consensys/gnark-crypto/ecc/bn254/fr/poseidon"
 	"github.com/consensys/gnark/backend/groth16"
 )
 

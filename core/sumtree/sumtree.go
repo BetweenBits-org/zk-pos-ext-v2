@@ -35,8 +35,8 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
 	"github.com/consensys/gnark-crypto/ecc/bn254/fr"
-	"github.com/consensys/gnark-crypto/ecc/bn254/fr/poseidon"
 )
 
 // Node is one (hash, sum) pair in the tree — a leaf, an internal node, the

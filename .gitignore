@@ -27,7 +27,7 @@ cmd/verifier/config/config.json
 cmd/userproof/config/config.json
 cmd/verifier/config/user_config.json
 .artifacts/*.json
-.artifacts/*.pprof
+*.pprof
 .artifacts/testdata/
 
 # R11 — gen-testdata 출력 (실측용 큰 CSV — 수십 MB-GB)

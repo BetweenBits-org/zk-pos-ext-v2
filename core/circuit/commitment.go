@@ -1,7 +1,7 @@
 package circuit
 
 import (
-	"github.com/consensys/gnark/std/hash/poseidon"
+	"github.com/BetweenBits-org/zk-pos-ext/core/circuit/poseidon"
 )
 
 // ComputeFlatUint64Commitment packs an array of uint64-bounded

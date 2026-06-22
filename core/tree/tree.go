@@ -15,13 +15,13 @@ import (
 	"hash"
 	"time"
 
+	"github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
 	"github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	bsmt "github.com/bnb-chain/zkbnb-smt"
 	"github.com/bnb-chain/zkbnb-smt/database"
 	"github.com/bnb-chain/zkbnb-smt/database/memory"
 	"github.com/bnb-chain/zkbnb-smt/database/redis"
 	"github.com/consensys/gnark-crypto/ecc/bn254/fr"
-	"github.com/consensys/gnark-crypto/ecc/bn254/fr/poseidon"
 )
 
 // EmptyAccountLeafHash is the canonical leaf value for an account slot

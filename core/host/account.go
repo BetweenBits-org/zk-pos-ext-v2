@@ -15,7 +15,7 @@
 package host
 
 import (
-	"github.com/consensys/gnark-crypto/ecc/bn254/fr/poseidon"
+	"github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
 )
 
 // AccountLeafHash returns the universal 5-input Poseidon SMT leaf

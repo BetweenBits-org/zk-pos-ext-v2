@@ -2,9 +2,9 @@ package circuit
 
 import (
 	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
-	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
+	"github.com/BetweenBits-org/zk-pos-ext/core/circuit/poseidon"
 	t4spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t4_tiered_haircut_margin_3pool/spec"
-	"github.com/consensys/gnark/std/hash/poseidon"
+	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	"github.com/consensys/gnark/std/lookup/logderivlookup"
 	"github.com/consensys/gnark/std/rangecheck"
 )

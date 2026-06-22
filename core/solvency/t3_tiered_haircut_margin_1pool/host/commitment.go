@@ -9,9 +9,9 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
 	t3spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t3_tiered_haircut_margin_1pool/spec"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
-	"github.com/consensys/gnark-crypto/ecc/bn254/fr/poseidon"
 )
 
 // Native byte-packing constants (same shapes as T4's; values reused

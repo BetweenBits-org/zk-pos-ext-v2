@@ -7,8 +7,8 @@
 package host
 
 import (
+	"github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
 	"github.com/BetweenBits-org/zk-pos-ext/core/spec"
-	"github.com/consensys/gnark-crypto/ecc/bn254/fr/poseidon"
 )
 
 // VerifyMerkleProof traverses the sibling chain in proof from the leaf

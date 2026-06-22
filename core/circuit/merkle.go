@@ -1,8 +1,8 @@
 package circuit
 
 import (
+	"github.com/BetweenBits-org/zk-pos-ext/core/circuit/poseidon"
 	"github.com/BetweenBits-org/zk-pos-ext/core/spec"
-	"github.com/consensys/gnark/std/hash/poseidon"
 )
 
 // VerifyMerkleProof asserts that `node` is the leaf at the path

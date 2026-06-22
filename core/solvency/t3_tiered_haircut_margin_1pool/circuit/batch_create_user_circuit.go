@@ -2,9 +2,9 @@ package circuit
 
 import (
 	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
-	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
+	"github.com/BetweenBits-org/zk-pos-ext/core/circuit/poseidon"
 	t3spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t3_tiered_haircut_margin_1pool/spec"
-	"github.com/consensys/gnark/std/hash/poseidon"
+	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	"github.com/consensys/gnark/std/lookup/logderivlookup"
 	"github.com/consensys/gnark/std/rangecheck"
 )
@@ -78,6 +78,7 @@ func NewBatchCreateUserCircuit(userAssetCounts, allAssetCounts, batchCounts uint
 //  7. Linear-combination check covers Equity / Debt / Collateral
 //  8. AfterCEXAssetsCommitment accumulates per-user deltas
 //  9. CreateUserOps roots chain (op[i].After == op[i+1].Before)
+//
 // 10. ConstraintModule hook fires last (if non-nil)
 func (b BatchCreateUserCircuit) Define(api API) error {
 	actualBatchCommitment := corecircuit.BatchCommitment(

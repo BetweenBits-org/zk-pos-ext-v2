@@ -36,10 +36,10 @@ import (
 
 	corehost "github.com/BetweenBits-org/zk-pos-ext/core/host"
 	"github.com/BetweenBits-org/zk-pos-ext/core/io/vfs"
+	"github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	vconfig "github.com/BetweenBits-org/zk-pos-ext/pkg/verifier/config"
 	"github.com/BetweenBits-org/zk-pos-ext/profile/declarative"
-	"github.com/consensys/gnark-crypto/ecc/bn254/fr/poseidon"
 )
 
 // Options bundles the inputs every Run* entry point needs. R12-EF

@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
 	t2spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t2_static_haircut_margin/spec"
-	"github.com/consensys/gnark-crypto/ecc/bn254/fr/poseidon"
 )
 
 // Native byte-packing constants.

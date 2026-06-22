@@ -15,8 +15,8 @@ import (
 	"fmt"
 	"math/big"
 
+	"github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
 	t1spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/spec"
-	"github.com/consensys/gnark-crypto/ecc/bn254/fr/poseidon"
 )
 
 // twoToThe64 == 2^64. Positional weight of TotalDebt in the

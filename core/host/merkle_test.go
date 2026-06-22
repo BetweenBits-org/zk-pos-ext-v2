@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/BetweenBits-org/zk-pos-ext/core/host"
+	"github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
 	"github.com/BetweenBits-org/zk-pos-ext/core/spec"
-	"github.com/consensys/gnark-crypto/ecc/bn254/fr/poseidon"
 )
 
 // computeRoot walks the same hash chain VerifyMerkleProof walks, so the
