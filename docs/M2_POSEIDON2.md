@@ -47,8 +47,28 @@ call site(host 51 + circuit 24)를 건드리지 않도록 **공개 API 유지**,
 | # | 슬라이스 | 검증 | 상태 |
 |---|---|---|---|
 | 1 | 본 문서 + de-risk gate | spike PASS | ✅ |
-| 2 | host+circuit 내부 Poseidon2 교체 + 원조 constants 삭제 + KAT 재freeze | build/vet/test; host==circuit | ☐ |
-| 3 | 4모델 e2e(새 해시로 일관 prove/verify) + 문서 | e2e green | ☐ |
+| 2 | host+circuit 내부 Poseidon2 교체 + 원조 constants 삭제 + KAT 재freeze | build/vet/test-short(29 ok) green; host==circuit | ✅ |
+| 3 | 4모델 e2e(새 해시로 일관 prove/verify) + 문서 | e2e green | 진행 |
+
+**부수**: `-short` 무손상(host 테스트는 hash-agnostic — tree 구축 후 자기 root 로
+proof 검증, 외부 frozen Poseidon fixture 없음). 원조 Poseidon constants 삭제로
+repo 약 1MB 경량화.
+
+## 3.1 하드코딩 해시 상수 (hash-identity 변경 시 필수 동반)
+
+해시 정체성이 바뀌면 **회로에 하드코딩된 해시 상수**도 같이 바뀌어야 한다.
+발견: 4모델 `circuit/constants.go` 의
+`EmptyAccountLeafNodeHash`(= `Poseidon(0,0,0,0,0)`, 빈 account leaf)가 원조
+Poseidon 값(`0f870d74…`)으로 frozen. host SMT(`core/tree`)는 런타임 계산이라
+Poseidon2 로 이동했지만 회로 상수는 stale → host witness 가 회로 불만족
+(t1 e2e: constraint #12179). **수정**: `Poseidon2(0,0,0,0,0)` =
+`22f50b93…e8cacc` 로 갱신(= host `EmptyAccountLeafHash`).
+
+- `-short` 는 못 잡음(setup smoke 는 compile+Setup 만; **real-witness Prove 가
+  없으면 host↔circuit 해시 불일치가 안 드러남**). t1 full e2e 가 잡음.
+- guard 신설: `TestEnginePoseidonArities`(host==circuit, arity 1..15).
+- 그 외 frozen 해시 없음 확인(원조 `0f870d` 잔여 0; 나머지는 런타임 계산).
+- **M5 ceremony 체크리스트**: 하드코딩 해시 상수 전수 = `EmptyAccountLeafNodeHash`(4).
 
 ## 4. 잔여 / ceremony
 - 해시 정체성 변경 = **재-ceremony(M5)**. M2 는 키 재생성 안 함; setup_test 는 새 회로로 통과만 확인.
@@ -56,4 +76,7 @@ call site(host 51 + circuit 24)를 건드리지 않도록 **공개 API 유지**,
 - Poseidon2 의 audit 적정성은 M6 외부 audit 에서 upstream 파라미터와 함께 검토.
 
 ## 5. 진행 로그
-- 2026-06-23 — 슬라이스 1: de-risk gate 통과(host==circuit). 브랜치 `v2/m2-poseidon2-stack`.
+- 2026-06-23 — 슬라이스 1~3 완료. de-risk gate 통과(host==circuit, arity 1..15).
+  host+circuit Poseidon2 교체, 원조 constants 삭제, KAT 재freeze,
+  `EmptyAccountLeafNodeHash` 4모델 갱신(§3.1). build/vet/test-short(29) +
+  4모델 e2e(t1 prove/verify 포함) green. 브랜치 `v2/m2-poseidon2-stack`.

@@ -30,7 +30,9 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
   → M1  upstream gnark v0.15 base  🟢 브랜치 landed (`v2/m1-upstream-gnark-v015`)
         — gnark v0.15.0 + gnark-crypto v0.20.1, fork replace 제거, 원조 Poseidon
           vendor, `*NOp` 비교자 → sovereign helper. build/vet/test + 4모델 e2e green.
-  → M2  독자 Poseidon2 stack (host + in-circuit gadget) — BN254 ready
+  → M2  독자 Poseidon2 stack  🟢 브랜치 landed (`v2/m2-poseidon2-stack`)
+        — host(gnark-crypto v0.20)+circuit(gnark v0.15) Poseidon2 MD, host==circuit 실증.
+          원조 Poseidon vendor 제거. 해시 정체성 변경(→M5 ceremony). 4모델 e2e green.
   → M3  회로 산술 최적화: 비교 재정식화  🟢 브랜치 landed (`v2/m3-comparison-reformulation`)
         — ≤/strict</sentinel → rangecheck(차이). t4 −59.7% 실측(목표 57.3% 초과).
           soundness 테스트 + 4모델 e2e green. `docs/M3_REFORMULATION.md`. [(구) Poseidon2-GKR = 보류]
@@ -39,7 +41,7 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
   → M6  독자 audit
 ```
 
-## Current State (2026-06-22 — M1 + M3 브랜치 landed)
+## Current State (2026-06-23 — M1 + M3 + M2 브랜치 landed)
 
 - **M0 de-risk 완료** (커밋 `16758c2` + roadmap 반영): spike A/B/C. 결론 —
   M3(Poseidon2-GKR) 보류, M2(BN254 Poseidon2) 유지, **비교 재정식화**(46-57%
@@ -61,8 +63,18 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
     목표 57.3% 초과. setup/prove 가속(t4 169s vs 316s).
   - **검증**: build/vet/test-short + per-pattern soundness 테스트 + 4모델 e2e green.
   - **잔여**: full-batch 적대적 tamper fixture = M6 audit 범위(문서 §6).
-- **다음 액션** = **M2**(독자 Poseidon2 stack, BN254 ready) 착수. 또는 M1/M3 브랜치
-  사용자 리뷰 후 merge(둘 다 main 미반영). M1·M2·M3 는 M5 단일 재-ceremony 로 묶임.
+- **M2 독자 Poseidon2 stack = 브랜치 `v2/m2-poseidon2-stack`(M3 위) 에 landed**
+  (커밋 3슬라이스). 계획·de-risk = `docs/M2_POSEIDON2.md`.
+  - host `core/poseidon`(gnark-crypto v0.20 poseidon2 MD) + circuit `core/circuit/poseidon`
+    (gnark v0.15 poseidon2 MD). 공개 API 유지(75 call site 무변경). 원조 Poseidon
+    vendor·constants 삭제(~1MB). **host==circuit 실증**(arity 1..15, KAT).
+  - **해시 정체성 변경**(account-leaf/SMT/commitment = Poseidon2): KAT 재freeze.
+    회로 하드코딩 `EmptyAccountLeafNodeHash` 4모델 → Poseidon2 값(`22f50b93…`) 갱신
+    (M5 ceremony 체크리스트 = 이 상수). 상세 문서 §3.1.
+  - **검증**: build/vet/test-short(29) + host==circuit guard + 4모델 e2e green.
+- **다음 액션** = **M4**(GPU/icicle v3 통합) 또는 **M5**(4모델 재-ceremony, 새 Poseidon2
+  해시 정체성으로). 또는 M1/M3/M2 브랜치 사용자 리뷰 후 순차 merge(전부 main 미반영,
+  M2←M3←M1 누적). M1·M2·M3 는 M5 단일 재-ceremony 로 묶임.
 - 측정 도구: `tools/hashshare`, `tools/cmpcost`(sovereign helper로 이전, 재현 가능).
 
 ## 가드레일 (PRODUCTION_ROADMAP.md §3)

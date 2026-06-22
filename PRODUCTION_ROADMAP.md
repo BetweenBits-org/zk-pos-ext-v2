@@ -121,7 +121,11 @@ M0 de-risk ✅ 완료 (결과 위)
          (host+circuit) vendor + KAT freeze(해시 정체성 보존; 변경은 M2). fork `*NOp`
          비교자 → sovereign `core/circuit/cmp.go`(충실 이식, COGS-중립). build/vet/
          test + 4모델 e2e green. **비교 재정식화(46-57%)는 M3로 분리**(D-M1-2).
-  → M2 독자 Poseidon2 stack (host + in-circuit gadget) — BN254 ready (gnark v0.15, spike B)
+  → M2 독자 Poseidon2 stack  🟢 브랜치 landed (`v2/m2-poseidon2-stack`, `docs/M2_POSEIDON2.md`)
+       — host(gnark-crypto v0.20)+circuit(gnark v0.15) Poseidon2 MD, 공개 API 유지(75 call site
+         무변경), host==circuit 실증(arity 1..15+KAT). 원조 Poseidon vendor 제거. **해시 정체성
+         변경**(account-leaf/SMT/commitment→Poseidon2; `EmptyAccountLeafNodeHash` 4모델 갱신).
+         4모델 e2e green. 해시 변경 = M5 재-ceremony.
   → M3 회로 산술 최적화: 비교 재정식화  🟢 브랜치 landed (`v2/m3-comparison-reformulation`, `docs/M3_REFORMULATION.md`)
        — ≤/strict</sentinel 3-way → rangecheck(차이), 공유 rangechecker. 27 사이트 재정식화, `Cmp` 제거.
          **t4 −59.7% 실측**(목표 57.3% 초과; per-user −57.5%). per-pattern soundness 테스트 +
@@ -167,6 +171,7 @@ v2 로드맵 자체가 **출시 전 세일즈 차별화** — "독자 audit 엔�
 | D7 | **M0 de-risk 완료 → M3(Poseidon2-GKR) 보류, 비교 재정식화 채택** (North star·M3 갱신) | spike A/B/C 측정; `docs/M0_DERISK_REPORT.md` |
 | D8 | **M1 upstream 이전 = 브랜치 landed** (gnark v0.15.0/gnark-crypto v0.20.1; 원조 Poseidon vendor; `*NOp`→sovereign helper). **D-M1-2**: 비교 재정식화(46-57% COGS)는 M1에 흡수하지 않고 **supervised M3로 분리**(autonomous-run soundness 안전). | `docs/M1_MIGRATION_PLAN.md`; 커밋 `62fd1fa`/`ed33098`/`7bbc71c`+ |
 | D9 | **M3 비교 재정식화 = 브랜치 landed** (M1 위). ≤/strict/sentinel 27 사이트 → rangecheck(차이), `Cmp` 제거. **t4 −59.7% 실측**(목표 57.3% 초과). soundness = per-pattern 단위테스트 + direction-검증 e2e; full-batch tamper = M6. | `docs/M3_REFORMULATION.md`; `v2/m3-comparison-reformulation` 4슬라이스 |
+| D10 | **M2 Poseidon2 stack = 브랜치 landed** (M3 위). 원조 Poseidon(vendor) → upstream Poseidon2(host gnark-crypto v0.20 / circuit gnark v0.15), API 보존. **의도적 해시 정체성 변경**(→M5 재-ceremony). host==circuit 실증; `EmptyAccountLeafNodeHash` 4모델 갱신; 4모델 e2e green. | `docs/M2_POSEIDON2.md`; `v2/m2-poseidon2-stack` 3슬라이스 |
 
 ## 5. Gate Register (go-forward)
 
@@ -180,7 +185,7 @@ forward-relevant open gate만.
 | **G16** Module composition compatibility | v1/v2 | deferred | 첫 multi-module composition 시 process 확정. |
 | **G20** RiskPolicy operator pin (B-wire) | **v1** | deferred (pull) | B-core landed. 잔여 = profile.toml `[risk_policy] commitment` 필드 + snapshot-load reject. **(구) item 'T2 setup 재실행'은 D3로 소멸.** 첫 operator-enforced 정책 고객 전 close. |
 | **G15** Prove-path GPU 가속 | → v2 | **superseded by G21** | GPU 영구 통합이 v2 재플랫폼에 흡수(§3 M4). |
-| **G21** **Engine Sovereignty Pivot (v2)** | **v2** | **open (M1+M3 landed)** | upstream gnark v0.15 + 독자 Poseidon2(BN254 ready) + GPU + 독자 audit. **M1 브랜치 landed(2026-06-22)**: upstream gnark v0.15.0/gnark-crypto v0.20.1 이전 완료, 원조 Poseidon vendor(해시 정체성 보존), `*NOp`→sovereign helper, build/vet/test+4모델 e2e green (`docs/M1_MIGRATION_PLAN.md`). **M3 브랜치 landed(2026-06-22)**: 비교 재정식화 t4 −59.7%(목표 57.3% 초과), soundness 테스트+4모델 e2e green (`docs/M3_REFORMULATION.md`). **M0 de-risk(2026-06-22)**: Poseidon2-GKR(M3) **보류**(상한 ≤15%, 고정비 1-10M 상쇄, BN254 미성숙) → **비교 재정식화**(~46-57% 실측, 패턴 soundness 실증)로 COGS 레버 교체. 분해 불가(Poseidon 갭) 유지. cutover = `min(보안부채, prove-COGS deal-block)`. 상세 `docs/M0_DERISK_REPORT.md`. |
+| **G21** **Engine Sovereignty Pivot (v2)** | **v2** | **open (M1+M3+M2 landed)** | upstream gnark v0.15 + 독자 Poseidon2(BN254 ready) + GPU + 독자 audit. **M2 브랜치 landed(2026-06-23)**: 원조 Poseidon → upstream Poseidon2(host+circuit), 해시 정체성 변경(→M5), host==circuit 실증, 4모델 e2e green (`docs/M2_POSEIDON2.md`). **M1 브랜치 landed(2026-06-22)**: upstream gnark v0.15.0/gnark-crypto v0.20.1 이전 완료, 원조 Poseidon vendor(해시 정체성 보존), `*NOp`→sovereign helper, build/vet/test+4모델 e2e green (`docs/M1_MIGRATION_PLAN.md`). **M3 브랜치 landed(2026-06-22)**: 비교 재정식화 t4 −59.7%(목표 57.3% 초과), soundness 테스트+4모델 e2e green (`docs/M3_REFORMULATION.md`). **M0 de-risk(2026-06-22)**: Poseidon2-GKR(M3) **보류**(상한 ≤15%, 고정비 1-10M 상쇄, BN254 미성숙) → **비교 재정식화**(~46-57% 실측, 패턴 soundness 실증)로 COGS 레버 교체. 분해 불가(Poseidon 갭) 유지. cutover = `min(보안부채, prove-COGS deal-block)`. 상세 `docs/M0_DERISK_REPORT.md`. |
 
 ### Gate → Track
 ```text
