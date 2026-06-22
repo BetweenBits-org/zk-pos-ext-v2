@@ -125,6 +125,14 @@ M0 de-risk ✅ 완료 (결과 위)
   → M6 독자 audit
 ```
 
+### v0.15 이전 = 필연 (COGS 무관) + 번들링
+upstream v0.15 이전은 **① 보안권고 remediation(stale bnb fork = 미패치 GHSA)
+② GPU path(icicle v3 = upstream 전제) ③ 주권(독자 Poseidon2)** 때문에 **COGS 와
+무관하게 강제**된다. Poseidon2 자체는 **R1CS COGS ~중립**(실측 372 vs 원조 242 —
+sbox 가 R1CS 지배). → M1·M2·M5(재-ceremony)는 어차피 1회 수행되며, **M3(비교
+재정식화)를 동일 ceremony 에 흡수**해 별도 비용 0 으로 ~50% COGS 를 얻는다.
+상세 `docs/M0_DERISK_REPORT.md §5.1`.
+
 ### 가드레일
 1. **de-risk-first** — ✅ 작동함: M0 측정이 GKR ROI를 부정 → M3 보류, 비교 재정식화로 전환. 신규 최적화도 동일하게 측정-선행.
 2. **capacity-cap** — v2가 v1 first-customer 지원(B-wire/onboarding)을 굶기지 않도록 % 상한.

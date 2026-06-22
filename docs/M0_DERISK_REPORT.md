@@ -170,7 +170,7 @@ T4 의 비교를 `r.Check(api.Sub(b,a), w)` 로 재정식화 후 재compile:
 
 | | GKR (M3) | **비교 재정식화** |
 |---|---|---|
-| COGS 감축 | ≤15%, net 0~13% | **~50% (추정)** |
+| COGS 감축 | ≤15%, net 0~13% | **46% 실측 / 57% 전체** |
 | shape 의존 | 큼 (500_92 ~2%) | 안정적, 고-tier 에 유리 |
 | 메커니즘 | 새 proof system + 1-10M 고정비 | 순수 회로 refactor |
 | BN254 준비도 | 불확실(small-field 타깃) | 표준 기법, 즉시 |
@@ -183,6 +183,29 @@ T4 의 비교를 `r.Check(api.Sub(b,a), w)` 로 재정식화 후 재compile:
 
 > de-risk 의 성과: GKR 삽질을 막았을 뿐 아니라, 측정으로 **더 크고 안전한
 > 레버**를 찾았다.
+
+### 5.1 최적화 축 분리 — Poseidon2/v0.15 ≠ COGS 레버
+
+`prove-COGS = (회로 제약 수) × (제약당 prove 비용)`. 세 레버는 직교 축이다:
+
+| 레버 | 축 | 효과 | gnark 버전 의존 |
+|---|---|---|---|
+| **비교 재정식화** | 회로 제약 수 | **~46-57% ↓** | **무관** (현 bnb 스택에서 측정) |
+| **GPU 영구통합 (M4)** | 제약당 비용 | ~2-5× ↓ | upstream 전제 |
+| **Poseidon2 / upstream v0.15 (M1·M2)** | 주권·보안·GPU 인에이블러 | **COGS ~중립** | — |
+
+**Poseidon2 R1CS 보강 측정**: upstream v0.15 `poseidon2.New`(Merkle-Damgard, 2-input)
+= **372 제약/해시** vs 원조 Poseidon **242** → **Poseidon2 는 Groth16/R1CS 제약을
+줄이지 않는다**(sbox 가 R1CS 지배, MDS 선형층은 이미 ~공짜). Poseidon2 의 이득은
+host 속도·PLONK/AIR·small-field/GKR 이지 BN254-R1CS COGS 가 아님.
+
+**v0.15 이전은 COGS 와 무관하게 필연**: ① 보안권고 remediation(stale bnb fork =
+미패치 GHSA) ② GPU path(icicle v3 = upstream 전제) ③ 주권(원조 Poseidon 부재 →
+독자 Poseidon2). 세 동인이 각각 독립적으로 upstream 이전을 강제.
+
+**번들링**: M1(v0.15)→M2(Poseidon2)→M5(재-ceremony)는 보안·GPU·주권 때문에 어차피
+1회 재플랫폼이며, **비교 재정식화(M3)를 동일 ceremony 에 흡수**하면 별도 ceremony
+비용 0 으로 ~50% COGS 를 덤으로 얻는다. = *필연적 v0.15 재플랫폼에 COGS 레버 동승.*
 
 ---
 
