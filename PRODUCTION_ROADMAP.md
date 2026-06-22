@@ -92,7 +92,11 @@ engine 밖. (상세 = frozen 문서 §Scope Boundary. v1에서 불변.)
 
 ### North star (definition of done)
 > **독자 audit** + **upstream gnark v0.15** + **독자 Poseidon2 stack(host+circuit)** +
-> **Poseidon2-GKR 회로 최적화** + **GPU 영구 통합** = **최저 prove-COGS의 독자 신뢰 PoR 엔진.**
+> **회로 산술 최적화(비교 재정식화)** + **GPU 영구 통합** = **최저 prove-COGS의 독자 신뢰 PoR 엔진.**
+
+*M0 de-risk(2026-06-22) 반영*: 기존 "Poseidon2-GKR 회로 최적화"는 측정상 미정당
+(상한 ≤15% + in-circuit GKR 검증 고정비 1~10M 가 상쇄) → **비교 재정식화**(≤ →
+rangecheck(차이), ~46-57% 제약 감축 실측)로 교체. 근거 `docs/M0_DERISK_REPORT.md`.
 
 ### 왜 fork / 왜 분해 불가 (구조적 필연)
 upstream gnark/gnark-crypto에는 **원조 Poseidon이 없다**(Poseidon2만; gnark v0.15
@@ -102,23 +106,27 @@ leaf·SMT 노드·batch commitment는 전부 원조 Poseidon. → **stale fork�
 존재하지 않는다. 따라서 보안·독자성·최적화는 **한 motion**이고, 분리 fork에서
 1회 재플랫폼으로 처리하는 것이 맞다.
 
-### Milestone 0 — de-risk spikes (진입점, "공격적"을 측정으로 시작)
-- **(a) T4 해시 비중 측정** — Poseidon 해싱이 ~64M constraint의 몇 %인가 → GKR ROI 상한 확정.
-- **(b) BN254 Poseidon2-GKR production-readiness** — gnark PR #1407이 *"params only for BLS12-377"* 였음 → BN254 준비도 확인.
+### Milestone 0 — de-risk spikes ✅ 완료 (2026-06-22)
+- **(a) T4 해시 비중** — 해싱 비지배적: Merkle(GKR 타깃) ~14.7%(50_700)/~2%(500_92), 산술 ~67% 지배.
+- **(b) BN254 Poseidon2-GKR readiness** — BN254 Poseidon2 = upstream v0.15 ready(M2 OK); 그러나 GKR-in-Groth16 고정비 1~10M + small-field 타깃 → **M3 미정당**.
+- **(c) 추가 — 비교자 비용** — 라이브러리 교체 ~3%(무의미), **비교 재정식화 ~46-57% 실측**(패턴 soundness 실증).
+
+**판정**: GKR(M3) 보류, M2 유지, **비교 재정식화를 신규 COGS 레버로 채택**. 상세 `docs/M0_DERISK_REPORT.md`.
 
 ### Milestone chain
 ```
-M0 de-risk(상기)
-  → M1 upstream gnark v0.15 base + NoOp 비교자 재구현(std/rangecheck·std/math/cmp 위)
-  → M2 독자 Poseidon2 stack (host + in-circuit gadget)
-  → M3 Poseidon2-GKR PoC (Merkle 해싱 collapse)
+M0 de-risk ✅ 완료 (결과 위)
+  → M1 upstream gnark v0.15 base (비교자 std/math/cmp 이전 = 주권 목적; COGS 효과 ~3%, spike C)
+  → M2 독자 Poseidon2 stack (host + in-circuit gadget) — BN254 ready (gnark v0.15, spike B)
+  → M3 회로 산술 최적화: 비교 재정식화 (≤/< → rangecheck(차이), ~46-57% 제약 감축, spike C)
+       └ (구) Poseidon2-GKR PoC = de-risk 미통과로 보류 (parked; M4 후 또는 배치당 해시 10×↑ 시 재평가)
   → M4 GPU 영구 통합 (upstream icicle v3.2.2, gpu wire)
   → M5 ceremony 리허설 (4모델 재-setup)
   → M6 독자 audit
 ```
 
 ### 가드레일
-1. **de-risk-first** — M0 전에 GKR 본작업 금지. 측정이 ROI를 부정하면 방향 재고.
+1. **de-risk-first** — ✅ 작동함: M0 측정이 GKR ROI를 부정 → M3 보류, 비교 재정식화로 전환. 신규 최적화도 동일하게 측정-선행.
 2. **capacity-cap** — v2가 v1 first-customer 지원(B-wire/onboarding)을 굶기지 않도록 % 상한.
 3. **마일스톤 규율** — 분기 단위 검증 게이트. 출시 deadline 없는 research 표류 방지.
 
@@ -141,6 +149,7 @@ v2 로드맵 자체가 **출시 전 세일즈 차별화** — "독자 audit 엔�
 | D4 | **GPU 영구 통합 → v2** | seam은 v1 dormant 유지 |
 | D5 | **gnark 보안권고 remediation → v2** | upstream 이전과 불가분 |
 | D6 | **PRODUCTION_ROADMAP.md 전면 재작성**, 1차 이력 → frozen 문서 | 본 재편 |
+| D7 | **M0 de-risk 완료 → M3(Poseidon2-GKR) 보류, 비교 재정식화 채택** (North star·M3 갱신) | spike A/B/C 측정; `docs/M0_DERISK_REPORT.md` |
 
 ## 5. Gate Register (go-forward)
 
@@ -154,7 +163,7 @@ forward-relevant open gate만.
 | **G16** Module composition compatibility | v1/v2 | deferred | 첫 multi-module composition 시 process 확정. |
 | **G20** RiskPolicy operator pin (B-wire) | **v1** | deferred (pull) | B-core landed. 잔여 = profile.toml `[risk_policy] commitment` 필드 + snapshot-load reject. **(구) item 'T2 setup 재실행'은 D3로 소멸.** 첫 operator-enforced 정책 고객 전 close. |
 | **G15** Prove-path GPU 가속 | → v2 | **superseded by G21** | GPU 영구 통합이 v2 재플랫폼에 흡수(§3 M4). |
-| **G21** **Engine Sovereignty Pivot (v2)** | **v2** | **open (R&D 진행)** | upstream gnark v0.15 + 독자 Poseidon2 + Poseidon2-GKR + GPU + 독자 audit. 분해 불가(Poseidon 갭). 진입 = M0 de-risk spike 2개. cutover = `min(보안부채, prove-COGS deal-block)`. |
+| **G21** **Engine Sovereignty Pivot (v2)** | **v2** | **open (M0 완료)** | upstream gnark v0.15 + 독자 Poseidon2(BN254 ready) + GPU + 독자 audit. **M0 de-risk 완료(2026-06-22)**: Poseidon2-GKR(M3) **보류**(상한 ≤15%, 고정비 1-10M 상쇄, BN254 미성숙) → **비교 재정식화**(~46-57% 실측, 패턴 soundness 실증)로 COGS 레버 교체. 분해 불가(Poseidon 갭) 유지. cutover = `min(보안부채, prove-COGS deal-block)`. 상세 `docs/M0_DERISK_REPORT.md`. |
 
 ### Gate → Track
 ```text

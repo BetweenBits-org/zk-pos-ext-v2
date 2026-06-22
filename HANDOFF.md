@@ -16,32 +16,36 @@
 ## North star (definition of done)
 
 > **독자 audit** + **upstream gnark v0.15** + **독자 Poseidon2 stack(host+circuit)** +
-> **Poseidon2-GKR 회로 최적화** + **GPU 영구 통합** = **최저 prove-COGS 의 독자 신뢰 PoR 엔진.**
+> **회로 산술 최적화(비교 재정식화)** + **GPU 영구 통합** = **최저 prove-COGS 의 독자 신뢰 PoR 엔진.**
+>
+> *(M0 de-risk 반영: Poseidon2-GKR → 비교 재정식화 교체. `docs/M0_DERISK_REPORT.md`.)*
 
 근거·왜-분해불가(Poseidon 갭)·트리거는 `PRODUCTION_ROADMAP.md §3`, gate **G21**.
 
 ## Milestone chain
 
 ```
-M0  de-risk spikes        ← 현재 진입점 (아직 미실행)
-      A: T4 해시 비중 측정 (GKR ROI 상한)
-      B: BN254 Poseidon2-GKR production-readiness (gnark PR #1407 = BLS12-377 only 였음)
-  → M1  upstream gnark v0.15 base + NoOp 비교자 재구현(std/rangecheck·std/math/cmp)
-  → M2  독자 Poseidon2 stack (host + in-circuit gadget)
-  → M3  Poseidon2-GKR PoC (Merkle 해싱 collapse)
+M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REPORT.md`
+      A: 해싱 비지배(Merkle ~2-15%); B: BN254 Poseidon2 ready·GKR 미정당; C: 비교 재정식화 46-57%
+  → M1  upstream gnark v0.15 base (비교자 std/math/cmp 이전 = 주권; COGS ~3%)
+  → M2  독자 Poseidon2 stack (host + in-circuit gadget) — BN254 ready
+  → M3  회로 산술 최적화: 비교 재정식화 (~46-57% 감축)  [(구) Poseidon2-GKR PoC = 보류]
   → M4  GPU 영구 통합 (upstream icicle v3.2.2)
   → M5  ceremony 리허설 (4모델 재-setup)
   → M6  독자 audit
 ```
 
-## Current State (2026-06-22 — v2 라인 개시 직후)
+## Current State (2026-06-22 — M0 완료)
 
-- **상태**: repo 생성 + v1 시드 push 완료. **v2-specific 작업은 0** — M0 진입 직전.
-- **다음 액션 = M0 de-risk spike 2개** (위). 측정이 ROI/실현가능성을 부정하면 방향
-  재고 (de-risk-first 가드레일).
-- ⚠️ **seed 문서는 아직 v1-framed** — `README.md`/`PRODUCTION_ROADMAP.md` 등이
-  "v1 freeze / v2 fork" 관점. v2 repo 의 자체 문서(특히 roadmap 을 *v2 개발
-  로드맵*으로)는 **M1 작업**으로 재구성. 지금은 시드 그대로 둔다.
+- **문서 경로 재정렬 완료** (커밋 `39404e0`): 엔진이 repo 루트로 평탄화된 v2
+  레이아웃에 맞춰 docs/주석 경로 정정. ops 스크립트(scripts/ec2·tools/sweep)는
+  의도적으로 v1 nested 유지(박스 재프로비저닝 시 처리).
+- **M0 de-risk 완료** (커밋 `16758c2` + 본 roadmap 반영): spike A/B/C 측정.
+  **결론** — M3(Poseidon2-GKR) 보류, M2(BN254 Poseidon2) 유지, **비교 재정식화**
+  (46-57% 실측)를 신규 COGS 레버로 채택. 상세 `docs/M0_DERISK_REPORT.md`.
+- **다음 액션** = M1(upstream gnark v0.15 base) 착수, 또는 M0 잔여 확정(조건부
+  CmpNOp audit / production cap=500 재정식화 영향 / 통합 tamper fixture).
+- 측정 도구: `tools/hashshare`, `tools/cmpcost` (커밋됨, 재현 가능).
 
 ## 가드레일 (PRODUCTION_ROADMAP.md §3)
 
