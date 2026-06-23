@@ -75,7 +75,7 @@ if ! grep -q 'ICICLE_BACKEND_INSTALL_DIR' "\$HOME/.bashrc" 2>/dev/null; then
   } >> "\$HOME/.bashrc"
 fi
 
-echo "--- Building Icicle CUDA backend ($ICICLE_VERSION, curve bn254, CUDA 12.8) ---"
+echo "--- Building Icicle CUDA backend ($ICICLE_VERSION, ALL curves, CUDA 12.8) ---"
 if [ ! -d "\$HOME/icicle-gnark" ]; then
   git clone --depth 1 --branch "$ICICLE_VERSION" https://github.com/ingonyama-zk/icicle-gnark.git "\$HOME/icicle-gnark"
 fi
@@ -83,7 +83,15 @@ cd "\$HOME/icicle-gnark/wrappers/golang"
 chmod +x build.sh
 # build.sh runs 'cmake --build build --target install' → writes /usr/local/lib → needs sudo.
 # Pass the CUDA 12.8 toolchain explicitly through sudo's clean env.
-sudo env PATH="\$PATH" CUDACXX="\$CUDACXX" CUDA_HOME="\$CUDA_HOME" ./build.sh -curve=bn254
+#
+# v2 (M4): -curve=all, NOT -curve=bn254. Upstream gnark v0.15's
+# backend/accelerated/icicle/groth16 dispatcher imports ALL four curve
+# subpackages (bn254 + bls12-377 + bls12-381 + bw6-761); each carries a
+# cgo LDFLAGS linking its native lib, so the `-tags icicle` link FAILS
+# ("cannot find -licicle_field_bls12_377 …") unless all four are built —
+# even though the engine only proves on BN254. (The v1 bnb fork was
+# bn254-only; this is an upstream difference. ~15 min vs ~4 min.)
+sudo env PATH="\$PATH" CUDACXX="\$CUDACXX" CUDA_HOME="\$CUDA_HOME" ./build.sh -curve=all
 sudo ldconfig
 
 echo "--- Installed Icicle libraries ---"
