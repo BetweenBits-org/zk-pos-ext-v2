@@ -18,6 +18,7 @@ import (
 	"runtime"
 	"time"
 
+	corehost "github.com/BetweenBits-org/zk-pos-ext/core/host"
 	"github.com/BetweenBits-org/zk-pos-ext/core/io/vfs"
 	"github.com/consensys/gnark-crypto/ecc"
 	"github.com/consensys/gnark/backend/groth16"
@@ -65,7 +66,12 @@ func loadSnarkParams(ctx context.Context, params *snarkParams, plan *resolved, k
 
 	loadStart = time.Now()
 	fmt.Println("loading proving key of", targetTier, "assets")
-	pk := groth16.NewProvingKey(ecc.BN254)
+	// corehost.NewProvingKey is the GPU-acceleration seam: the CPU build
+	// returns a standard gnark proving key; the `-tags icicle` build
+	// returns an ICICLE key (embeds the standard one — identical .pk
+	// bytes — and lazily sets up GPU device pointers on first Prove).
+	// docs/M4_GPU.md §2.
+	pk := corehost.NewProvingKey(ecc.BN254)
 	if err := func() error {
 		r, err := keys.Open(ctx, stem, ".pk")
 		if err != nil {
