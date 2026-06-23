@@ -143,6 +143,9 @@ ensure_keys() {
 # config.json fresh at the start of the smoke; if you want to inspect
 # the configs after a run, look at cmd/<svc>/config/config.json.
 write_service_configs() {
+  # The per-service config dirs are gitignored (only the runtime config.json
+  # lives there); ensure they exist on a fresh checkout before writing.
+  mkdir -p cmd/witness/config cmd/prover/config cmd/verifier/config cmd/userproof/config
   cat > cmd/witness/config/config.json <<EOF
 {
   "MysqlDataSource": "$DSN",

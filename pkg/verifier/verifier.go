@@ -97,9 +97,13 @@ type resolved struct {
 // emptyAccountTreeRootHex is the root of a fully empty depth-28 sparse
 // Merkle account tree (every leaf the empty-leaf hash). The first
 // batch's before-account-root must equal this. Pinned by the engine
-// standard (corespec.AccountTreeDepth); mirrors the legacy verifier
-// constant.
-const emptyAccountTreeRootHex = "08696bfcb563a2ee4dde9e1dbd34f68d3f4643df6e3709cdb1855c9f886240c7"
+// standard (corespec.AccountTreeDepth) and the engine hash identity —
+// this is a HASH-IDENTITY constant: M2 (Poseidon2) changed it from the
+// original-Poseidon value (08696bfc…) to the Poseidon2 value below
+// (= tree.NewAccountTree("memory","").Root()). Only the full verifier
+// chain check exercises it (not the in-memory prove/verify e2e), so it is
+// caught by smoke.sh, not the unit/e2e suite. See docs/M2_POSEIDON2.md §3.1.
+const emptyAccountTreeRootHex = "195bfc9abcdad694857d98fe3ec73c626da9c3bd21697aee5c261333b8aa613d"
 
 // RunBatch executes the batch-verification mode: every proof in the
 // proof table must groth16-verify, consecutive batches must chain

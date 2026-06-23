@@ -67,8 +67,18 @@ Poseidon2 로 이동했지만 회로 상수는 stale → host witness 가 회로
 - `-short` 는 못 잡음(setup smoke 는 compile+Setup 만; **real-witness Prove 가
   없으면 host↔circuit 해시 불일치가 안 드러남**). t1 full e2e 가 잡음.
 - guard 신설: `TestEnginePoseidonArities`(host==circuit, arity 1..15).
-- 그 외 frozen 해시 없음 확인(원조 `0f870d` 잔여 0; 나머지는 런타임 계산).
-- **M5 ceremony 체크리스트**: 하드코딩 해시 상수 전수 = `EmptyAccountLeafNodeHash`(4).
+
+**하드코딩 해시 상수 전수 (= M5 ceremony 체크리스트)** — Poseidon2 로 갱신 완료:
+| 상수 | 위치 | Poseidon2 값 | 검출 |
+|---|---|---|---|
+| `EmptyAccountLeafNodeHash` (×4) | `core/solvency/*/circuit/constants.go` | `22f50b93…e8cacc` (`Poseidon2(0,0,0,0,0)`) | M2 t1 e2e (prove) |
+| `emptyAccountTreeRootHex` | `pkg/verifier/verifier.go` | `195bfc9abc…aa613d` (빈 depth-28 tree root) | **M5 full smoke** (verifier chain check) |
+
+> ⚠️ M2 audit 가 처음엔 `pkg/verifier` 를 빠뜨려 `emptyAccountTreeRootHex` 를
+> 놓쳤고(M5 full smoke 의 chain check 가 검출), M5 에서 수정. **교훈: 해시 정체성
+> 상수 audit 은 `core/` 뿐 아니라 `pkg/verifier`(검증 비즈니스로직)까지 포함해야
+> 하고, in-memory e2e 가 아니라 full-service smoke 만이 verifier chain check 를
+> 실행**한다. 런타임 계산(`EmptyAccountLeafHash`, sumtree `emptyLeafHash`)은 자동 갱신.
 
 ## 4. 잔여 / ceremony
 - 해시 정체성 변경 = **재-ceremony(M5)**. M2 는 키 재생성 안 함; setup_test 는 새 회로로 통과만 확인.
