@@ -48,9 +48,14 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
           backend 재배선. EC2 L4 실측: -tags icicle 빌드+GPU prove+verify OK,
           **prover-phase(warm) 5.13×@7M = R13 5.18×@4.4M 동일**(가속 보존),
           overall 3.41×. `-curve=all` 필요 발견. `docs/M4_GPU.md`.
+  → M2R 독자 Poseidon2 arity-적응 (B-full)  🟢 브랜치 landed (`v2/m2r-poseidon2-arity`, M4 위)
+        — M2 rate-1 MD 회귀 수정: (A) Merkle 2-to-1 = upstream Compress(1 perm),
+          (B) 그 외 전부 = 단일 width-16 SAFE sponge(c=2/r=14). permutation 미수정(upstream
+          재사용). t4 cap50/u8 986,919→**492,411**(−50.1%, 원조 −4.6%); per-user 61.6k→31.0k.
+          4모델 full smoke + r1cs manifest 갱신. `docs/M2R_POSEIDON2_ARITY.md`.
 ```
 
-## Current State (2026-06-23 — M1·M3·M2·M5·M6·M4 전부 landed; M4 EC2-검증)
+## Current State (2026-06-23 — M1·M3·M2·M5·M6·M4·M2R 전부 landed; M4 EC2-검증; M2R 회귀수정)
 
 - **M0 de-risk 완료** (커밋 `16758c2` + roadmap 반영): spike A/B/C. 결론 —
   M3(Poseidon2-GKR) 보류, M2(BN254 Poseidon2) 유지, **비교 재정식화**(46-57%
@@ -122,20 +127,26 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
     `bootstrap-gpu.sh` `-curve=all` 필요(bn254-only 면 링크 실패). 박스 **stop**(종료 아님;
     key `zkpor-m4-gpu`/SG `sg-0fbe9968ad966b4a8`/instance `i-0072da3581fae86f1` 잔존 — 정리 시 삭제).
   - ⚠️ `go mod tidy`(tag 없이) 가 icicle dep strip → 재-`go get` 필요.
-- **G21 R&D 마일스톤 전부 landed**(M1·M2·M3·M5·M6·M4). 거버넌스 잔여 = 외부 audit 펌
-  engagement + 프로덕션 MPC ceremony. 브랜치 stack(M1→M3→M2→M5→M6→M4) 미merge·누적.
+- **G21 R&D 마일스톤 전부 landed**(M1·M2·M3·M5·M6·M4·M2R). 거버넌스 잔여 = 외부 audit 펌
+  engagement + 프로덕션 MPC ceremony. 브랜치 stack(M1→M3→M2→M5→M6→M4→M2R) 미merge·누적.
 
-### ⚠️ 다음 액션 = M2-revision (Poseidon2 rate-1 회귀 수정) — B-full
-M4 part-B 측정 중 **중대한 회귀 발견**: M2가 Poseidon2를 **gnark 기본 width-2 rate-1 MD**
-(입력 1개당 permutation 1회)로 깔아 해시 제약이 ~2배 → **M3 재정식화 이득을 거의 상쇄**.
-- 실측: t4 cap50/u8 516k(원조)→**987k(+91%)**; production 64M-shape v1 64.3M → v2 **≈48.1M(순 −25%)**(재정식화 단독이면 −59.7%).
-- 원인: 원조는 arity-맞춤 단일 permutation; gnark MD는 rate-1(2-to-1)이라 multi-input마다 perm 폭증. **상세·계획 = 메모리 `m2-poseidon2-rate1-regression.md`**.
-- **결정 = B-full**(사용자): upstream Poseidon2 유지 + arity-적응형. 단 gnark에 wide-rate sponge 없음 → 직접 구현. 고정-arity(Merkle 2-to-1, leaf width-8)는 안전한 단일 perm; 가변 commitment만 hand-built sponge(audit-민감).
-- **신뢰 구현 기준**: 순열 재구현 금지(gnark 재사용); sponge는 **SAFE(ePrint 2023/522)** 규격; 근거 **Poseidon2 ePrint 2023/323**; 검증은 **외부 레퍼런스 KAT**(Horizen poseidon2)로 host AND circuit 대조(host==circuit 일치만으론 부족).
-- 슬라이스: ① 스펙 문서 → ② 고정-arity compression + 외부 KAT → ③ SAFE sponge + KAT → ④ 상수 갱신(EmptyAccountLeafNodeHash ×4 + verifier) + tamper + t4 실측 → ⑤ M5 리허설 재실행. 새 브랜치 `v2/m2r-poseidon2-arity`(stack tip 위) 권장.
-- **타이밍 유리**: 프로덕션 ceremony 미실행(M5=리허설) → 지금 해시 변경 추가비용 0.
-- 스파이크 증거 = `core/circuit/poseidon/arity_spike_test.go`(커밋됨, `go test -run Spike -v`).
-- 측정 도구: `tools/hashshare`(제약 카운트), `tools/cmpcost`. EC2 GPU 박스 `i-0072da3581fae86f1` **stopped**(B-full 회수 검증 후 production-scale prove 재측정 가능; 미정리 시 terminate).
+### ✅ M2-revision (Poseidon2 rate-1 회귀 수정) = landed (B-full)
+M4 part-B 에서 발견한 회귀(M2 가 Poseidon2 를 gnark 기본 width-2 rate-1 MD 로 깔아 입력당
+perm 1회 → 해시 제약 ~2배, M3 재정식화 이득 상쇄)를 **B-full 로 수정 완료**.
+- **구현**: (A) Merkle 2-to-1 = upstream `Compress`(1 perm); (B) leaf·commitment 등 그 외
+  전부 = **단일 width-16 SAFE sponge**(c=2/r=14). permutation 은 upstream 재사용(미수정);
+  손-구현은 sponge 한 가지(safeparams 의 컴파일타임 단사 tag = IO-pattern+domain+param).
+  공개 API 무변경(75 call-site 무수정). `docs/M2R_POSEIDON2_ARITY.md`.
+- **회수 실측**(tools/hashshare, t4 cap50): 총제약 @u8 986,919(M2)→**492,411**(−50.1%, 원조
+  516,411 대비 −4.6% 하회); per-user slope 61.6k→**31,009**(−49.7%, 원조 32.7k 하회). 회귀
+  완전 회수 + 원조 미세 하회. production 64M-shape → ~48.1M(A100급)에서 ~25M대(L40S급) 복귀.
+- **검증**: build/vet/test-short green; 3중(perm cross-impl KAT + SAFE trace + host==circuit
+  arity 1..100); t1 full e2e prove + M6 tamper green; **4모델 full smoke green**(verifier chain
+  check 포함). 상수 갱신: `EmptyAccountLeafNodeHash`(×4)=`1bb3780c…edcca`,
+  `emptyAccountTreeRootHex`=`146f0d04…b84f`. r1cs manifest = `docs/M2R_POSEIDON2_ARITY.md §9.1`.
+- **잔여 = 프로덕션 MPC ceremony**(M5 §5 와 동일, 거버넌스/인프라). 본 변경 추가비용 0(M5=리허설).
+- 측정 도구: `tools/hashshare`, `tools/cmpcost`. EC2 GPU 박스 `i-0072da3581fae86f1` **stopped**
+  (production-scale GPU prove 재측정 시 재가동; 미정리 시 terminate).
 
 ## 가드레일 (PRODUCTION_ROADMAP.md §3)
 
