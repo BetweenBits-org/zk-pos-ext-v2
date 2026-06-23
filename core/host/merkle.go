@@ -9,6 +9,7 @@ package host
 import (
 	"github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
 	"github.com/BetweenBits-org/zk-pos-ext/core/spec"
+	"github.com/consensys/gnark-crypto/ecc/bn254/fr"
 )
 
 // VerifyMerkleProof traverses the sibling chain in proof from the leaf
@@ -18,9 +19,9 @@ import (
 // 1 the right.
 //
 // proof MUST have length spec.AccountTreeDepth — a shorter or longer
-// proof returns false without hashing. Byte-equivalent to the legacy
-// src/utils/account_tree.go VerifyMerkleProof, modulo the legacy's
-// per-level fmt.Println debug output (dropped here).
+// proof returns false without hashing. Internal 2-to-1 nodes use the
+// Poseidon2 width-2 Compress (one permutation per level), matching the
+// in-circuit Compressor and the account SMT (core/tree).
 //
 // Universal across solvency models — the sparse Merkle tree shape is
 // part of the engine standard (spec.AccountTreeDepth) and Poseidon over
@@ -29,18 +30,17 @@ func VerifyMerkleProof(root []byte, accountIndex uint32, proof [][]byte, node []
 	if len(proof) != spec.AccountTreeDepth {
 		return false
 	}
-	hasher := poseidon.NewPoseidon()
 	for i := range spec.AccountTreeDepth {
-		bit := accountIndex & (1 << i)
-		if bit == 0 {
-			hasher.Write(node)
-			hasher.Write(proof[i])
+		var left, right fr.Element
+		if accountIndex&(1<<i) == 0 {
+			left.SetBytes(node)
+			right.SetBytes(proof[i])
 		} else {
-			hasher.Write(proof[i])
-			hasher.Write(node)
+			left.SetBytes(proof[i])
+			right.SetBytes(node)
 		}
-		node = hasher.Sum(nil)
-		hasher.Reset()
+		h := poseidon.Compress(&left, &right).Bytes()
+		node = h[:]
 	}
 	return string(node) == string(root)
 }

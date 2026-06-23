@@ -8,27 +8,28 @@ import (
 	"github.com/BetweenBits-org/zk-pos-ext/core/host"
 	"github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
 	"github.com/BetweenBits-org/zk-pos-ext/core/spec"
+	"github.com/consensys/gnark-crypto/ecc/bn254/fr"
 )
 
-// computeRoot walks the same hash chain VerifyMerkleProof walks, so the
-// (root, proof, leaf) triple it returns is by construction accepted by
-// any correct implementation. Used by tests below to fabricate a
-// well-formed proof without standing up a full Merkle tree.
+// computeRoot walks the same hash chain VerifyMerkleProof walks (internal
+// 2-to-1 nodes via the Poseidon2 width-2 Compress, M2-revision §4), so the
+// (root, proof, leaf) triple it returns is by construction accepted by any
+// correct implementation. Used by tests below to fabricate a well-formed proof
+// without standing up a full Merkle tree.
 func computeRoot(t *testing.T, accountIndex uint32, proof [][]byte, leaf []byte) []byte {
 	t.Helper()
 	node := append([]byte(nil), leaf...)
-	hasher := poseidon.NewPoseidon()
 	for i := range spec.AccountTreeDepth {
-		bit := accountIndex & (1 << i)
-		if bit == 0 {
-			hasher.Write(node)
-			hasher.Write(proof[i])
+		var left, right fr.Element
+		if accountIndex&(1<<i) == 0 {
+			left.SetBytes(node)
+			right.SetBytes(proof[i])
 		} else {
-			hasher.Write(proof[i])
-			hasher.Write(node)
+			left.SetBytes(proof[i])
+			right.SetBytes(node)
 		}
-		node = hasher.Sum(nil)
-		hasher.Reset()
+		h := poseidon.Compress(&left, &right).Bytes()
+		node = h[:]
 	}
 	return node
 }

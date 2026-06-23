@@ -12,11 +12,12 @@ import (
 //
 // Universal across all solvency models.
 func VerifyMerkleProof(api API, merkleRoot Variable, node Variable, proofSet, helper []Variable) {
+	c := poseidon.NewCompressor(api)
 	for i := 0; i < len(proofSet); i++ {
 		api.AssertIsBoolean(helper[i])
 		d1 := api.Select(helper[i], proofSet[i], node)
 		d2 := api.Select(helper[i], node, proofSet[i])
-		node = poseidon.Poseidon(api, d1, d2)
+		node = c.Compress(d1, d2)
 	}
 	api.AssertIsEqual(merkleRoot, node)
 }
@@ -27,11 +28,12 @@ func VerifyMerkleProof(api API, merkleRoot Variable, node Variable, proofSet, he
 //
 // Universal across all solvency models.
 func UpdateMerkleProof(api API, node Variable, proofSet, helper []Variable) (root Variable) {
+	c := poseidon.NewCompressor(api)
 	for i := 0; i < len(proofSet); i++ {
 		api.AssertIsBoolean(helper[i])
 		d1 := api.Select(helper[i], proofSet[i], node)
 		d2 := api.Select(helper[i], node, proofSet[i])
-		node = poseidon.Poseidon(api, d1, d2)
+		node = c.Compress(d1, d2)
 	}
 	return node
 }

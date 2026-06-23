@@ -48,7 +48,11 @@ func init() {
 // src/utils.NewAccountTree defaults (10s dial/read/write, 5min idle,
 // 500 connections, 5 retries with 8ms/512ms backoff bounds).
 func NewAccountTree(driver, addr string) (bsmt.SparseMerkleTree, error) {
-	hasher := bsmt.NewHasherPool(func() hash.Hash { return poseidon.NewPoseidon() })
+	// Internal 2-to-1 nodes use the upstream Poseidon2 width-2 Compress (one
+	// permutation per node), matching the in-circuit Compressor. Account-leaf
+	// hashes are computed outside the SMT (core/host.AccountLeafHash, the SAFE
+	// sponge) and inserted as 32-byte leaf values. See docs/M2R_POSEIDON2_ARITY.md.
+	hasher := bsmt.NewHasherPool(func() hash.Hash { return poseidon.NewCompressHasher() })
 
 	var (
 		db  database.TreeDB
