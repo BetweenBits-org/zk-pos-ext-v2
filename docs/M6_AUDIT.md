@@ -121,8 +121,7 @@ before/after account root + CEX commitment 와 정합하며, 모델 제약을 �
 ## 3. Soundness dossier (외부 감사인용 단일 진입점)
 
 > 본 절은 기존 증거를 **외부 감사인이 따라갈 수 있는 순서로 통합**한다. 새 증명을
-> 만들지 않고, 흩어진 증거(M2/M3 + 본 M6 fixture)에 단일 인덱스를 제공한다.
-> 슬라이스 3 에서 tamper fixture 결과를 인용해 완성.
+> 만들지 않고, 흩어진 증거(M2/M3 + 본 M6 fixture §4)에 단일 인덱스를 제공한다.
 
 ### 3.1 비교 재정식화 (M3) — 가장 큰 audit 표면
 - **항등식 증명**: `docs/M3_REFORMULATION.md §0`(`v≤bound ⟺ bound−v∈[0,2^w)`;
@@ -132,7 +131,9 @@ before/after account root + CEX commitment 와 정합하며, 모델 제약을 �
 - **단위 증거**: `core/circuit/cmp_test.go` — `TestAssertLessOrEqual`(≤),
   `TestAssertLess`(strict), `TestSentinelLowerBound`(P3). 격리 미니회로에서 각
   패턴 accept-valid / reject-invalid.
-- **full-batch 증거**: 본 M6 슬라이스 2 tamper fixture (§4). ← *닫는 잔여*.
+- **full-batch 증거**: M6 슬라이스 2 tamper fixture (§4, landed). `TestT1FullBatchTamperRejection`
+  (t1: P1 격리+경계, P2) + `TestT3FullBatchTamperRejection`(t3: P3 sentinel, t3-≤).
+  ✅ M3 §6 잔여 닫힘.
 
 ### 3.2 Poseidon2 해시 정체성 (M2)
 - **host==circuit**: `TestPoseidon2HostMatchesCircuit`,
@@ -154,38 +155,50 @@ zk 가 보장하지 **않는** 것 = omission(§2.4). 보완책 명시. (`docs/0
 
 ---
 
-## 4. full-batch tamper fixture (슬라이스 2 설계)
+## 4. full-batch tamper fixture (슬라이스 2, landed)
 
-### 현 gap
+### 닫은 gap
 - `cmp_test.go` = 격리 미니회로(전 회로 컨텍스트 없음).
 - 4모델 e2e / smoke = *valid* witness 만 prove/verify (방향은 실증하나 거부 미실증).
-- → **tampered 전체 witness 의 단일-제약 위반이 회로에서 거부됨**이 미실증
-  (해시-바인딩된 full witness 의 단일 제약 격리가 비자명 — M3 §6 이 M6 로 미룬 이유).
+- → **tampered 전체 witness 의 제약 위반이 회로에서 거부됨**을 본 fixture 가 실증
+  (해시-바인딩된 full witness 에서의 거부 = M3 §6 이 M6 로 미룬 잔여).
 
 ### 베이스 하네스
 `core/solvency/t1_simple_margin/host/prover_e2e_test.go` 패턴:
 `build SMT → buildBatch → SetBatchCreateUserCircuitWitness → frontend.NewWitness →
-Compile → ccs.Solve`. valid witness 로 Solve 성공 = 현 e2e. **tamper fixture =
-valid witness 를 만든 뒤 한 필드를 오염시켜 `Solve` 가 실패(constraint not
-satisfied)함을 assert.** (Setup+Prove 불요 — Solve 가 제약 위반을 직접 노출하고
-훨씬 빠름.)
+Compile → ccs.Solve`. valid witness 로 Solve 성공 = baseline. **tamper fixture =
+valid witness 를 host 입력/필드 한 곳에서 오염시켜 `Solve` 가 실패(constraint
+not satisfied)함을 assert.** (Setup+Prove 불요 — Solve 가 제약 위반을 직접 노출,
+훨씬 빠름.) **격리 핵심**: host `buildBatch` 가 해시·root·commitment·CEX 합을
+입력으로부터 *정직하게* 재계산 → 단일 tamper 가 유일한 불일치.
 
-### tamper 벡터 taxonomy (회로 제약 ↔ tamper 매핑)
-| # | tamper | 위반 제약 | 재정식화 패턴 |
-|---|---|---|---|
-| T1 | 사용자 잔액을 bound 초과로 변조 | `AssertLessOrEqual` (≤) | P1 |
-| T2 | userAssets 정렬 위반 (index 역전/중복) | strict `<` asset-order | P2 |
-| T3 | sentinel tier 하한 위반 (coll<lo, 또는 coll==lo≠0) | sentinel 3-way | P3 |
-| T4 | per-asset sum 불일치 (Σuser ≠ CEX total) | sum-equality | — |
-| T5 | BatchCommitment / account-root 변조 | commitment 바인딩 | §2.3 |
+### tamper 벡터 ↔ 패턴 ↔ 실측 (landed)
+| tamper | 재정식화 패턴 | 실증 테스트 | 격리 |
+|---|---|---|:--:|
+| insolvency (debt>equity) | P1 `≤` | `TestT1FullBatchTamperRejection/P1_*` | ✅ debt==equity 경계 accept 로 ≤ 가 유일 판별자임 실증 |
+| asset index 비증가 | P2 strict `<` | `…/P2_asset_order_strict_less` | reject |
+| collateral tier 상향 위조 | P3 sentinel | `TestT3FullBatchTamperRejection/P3_sentinel_over_tier` | reject (collDiff<0 wrap) |
+| debt>haircut(collateral) | P1 `≤` (t3 사이트) | `…/P1_insolvency_debt_gt_haircut` | reject |
+| public BatchCommitment 위조 | commitment 바인딩(§2.3) | `…/commitment_binding` | reject |
+| AfterAccountTreeRoot 위조 | root chain 바인딩 | `…/account_root_binding` | reject |
 
-각 모델이 가진 패턴만 해당(t1 은 sentinel 없음 등). 최소 = 각 재정식화 패턴이
-≥1 모델에서 full-batch reject 됨 실증 + commitment 바인딩.
+→ **재정식화 3패턴(P1·P2·P3) + 2 바인딩 전부 full-batch 적대적 reject 실증.**
 
-### 검증 기준
-- valid: `Solve` 성공 (회귀 가드).
-- 각 tamper: `Solve` 실패. (가능하면 위반 constraint 가 기대 패턴에 속함을 확인.)
-- `go test ./...` (heavy 는 `-short` 스킵; e2e 동일 정책).
+### 모델 커버리지 / 잔여
+- **패턴 커버리지 = 완전**: P1(t1 격리+경계, t3 haircut 사이트), P2(t1), P3(t3),
+  binding(t1). 재정식화는 모든 모델이 **공유 helper**(`core/circuit/cmp.go`,
+  동일 코드 경로)를 호출 → t1/t3 에서 닫힌 패턴은 t2/t4 에서도 동일 코드.
+- **잔여(외부 audit)**: per-model t2/t4 *전용* full-batch fixture 는 미작성 —
+  t2/t4 의 valid witness 인메모리 구성(haircut_bp / 3-pool tier 곡선)은 실제
+  testdata/DB 하네스가 더 적합. t2/t4 회로 패턴은 위 공유-helper 등가로 커버되며,
+  per-model 적대적 fixture 는 외부 audit 하네스 범위(§6).
+
+### 검증
+```bash
+go test ./core/solvency/t1_simple_margin/host/ -run TestT1FullBatchTamperRejection
+go test ./core/solvency/t3_tiered_haircut_margin_1pool/host/ -run TestT3FullBatchTamperRejection
+```
+둘 다 green (valid solves; 모든 tamper reject). `-short` 스킵(compile heavy).
 
 ---
 
@@ -193,9 +206,9 @@ satisfied)함을 assert.** (Setup+Prove 불요 — Solve 가 제약 위반을 �
 
 | # | 슬라이스 | 검증 | 상태 |
 |---|---|---|---|
-| 1 | 본 문서 (plan + scope manifest + dossier 골격) | (docs) | 진행 |
-| 2 | full-batch tamper fixture (§4): 패턴별 reject 실증 | `go test` green | ⬜ |
-| 3 | dossier 완성(tamper 결과 인용) + manifest 확정 + HANDOFF/roadmap/memory | (docs) | ⬜ |
+| 1 | 본 문서 (plan + scope manifest + dossier 골격) | (docs) | ✅ |
+| 2 | full-batch tamper fixture (§4): 패턴별 reject 실증 (t1+t3) | `go test` green | ✅ |
+| 3 | dossier 완성(tamper 결과 인용) + manifest 확정 + HANDOFF/roadmap/memory | (docs) | 진행 |
 
 ### 검증 기준 (AGENTS.md)
 ```bash
@@ -213,8 +226,15 @@ go test ./core/solvency/...   # tamper fixture (non-short)
   제공하는 입력 = 본 dossier(§3) + manifest(§2) + tamper fixture(§4) + 회로 소스.
 - **MPC ceremony 동일성** = M5 §5.4 / 본 §2.1. audit 된 회로 == ceremony 된 r1cs
   대조는 프로덕션 ceremony 거버넌스.
-- **production shape manifest** = 슬라이스 3 에서 재고정 절차 명시(§2.1 주석).
+- **production shape manifest** = audit 시점의 production shape(cap50 등)에서
+  `cmd/keygen` 으로 `.r1cs` 재생성 → SHA-256 재고정(절차 = `docs/M5_CEREMONY.md §2`).
+  회로 *로직* 정체성은 shape 불변(파라미터만 다름).
+- **per-model t2/t4 적대적 fixture** = 외부 audit 하네스(실제 testdata/DB) 범위
+  (§4 모델 커버리지). 패턴은 공유 helper 등가로 이미 커버.
 
 ## 7. 진행 로그
+- 2026-06-23 — 슬라이스 2: full-batch tamper fixture landed. t1(P1 격리+경계,
+  P2, commitment, root) + t3(P3 sentinel, t3-≤ haircut). 재정식화 3패턴 + 2바인딩
+  전부 적대적 reject 실증. P1 격리 = debt==equity 경계 accept 로 확증. 회귀 green.
 - 2026-06-23 — 슬라이스 1: M6 audit 계획 + scope manifest + dossier 골격. 브랜치
   `v2/m6-audit` (M5 위).

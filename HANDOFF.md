@@ -39,11 +39,14 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
   → M5  ceremony 리허설  🟢 브랜치 landed (`v2/m5-ceremony-rehearsal`)
         — 4모델 재-setup + full smoke roundtrip green (새 스택). r1cs 정체성 manifest.
           프로덕션 MPC ceremony 는 별도(거버넌스/EC2). `docs/M5_CEREMONY.md`.
-  → M4  GPU 영구 통합 (upstream icicle v3.2.2)  ← 남은 R&D
-  → M6  독자 audit
+  → M6  독자 audit (readiness)  🟢 브랜치 landed (`v2/m6-audit`, M5 위)
+        — audit scope manifest + soundness dossier + full-batch tamper fixture
+          (t1: P1 격리+경계/P2/binding, t3: P3 sentinel/haircut-≤). M3 §6 잔여 닫힘.
+          외부 audit engagement + 프로덕션 MPC ceremony 는 거버넌스(별도). `docs/M6_AUDIT.md`.
+  → M4  GPU 영구 통합 (upstream icicle v3.2.2)  ← 남은 R&D (회로 불변, audit 독립)
 ```
 
-## Current State (2026-06-23 — M1·M3·M2·M5 브랜치 landed)
+## Current State (2026-06-23 — M1·M3·M2·M5·M6 브랜치 landed)
 
 - **M0 de-risk 완료** (커밋 `16758c2` + roadmap 반영): spike A/B/C. 결론 —
   M3(Poseidon2-GKR) 보류, M2(BN254 Poseidon2) 유지, **비교 재정식화**(46-57%
@@ -84,8 +87,22 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
   - full smoke 가 검출·수정한 **2번째 해시정체성 상수**: `pkg/verifier.emptyAccountTreeRootHex`
     → Poseidon2 `195bfc9abc…`(e2e 는 verifier chain check 미실행 → smoke 만 검출). +하네스 fix.
   - **잔여 = 프로덕션 MPC ceremony**(다자 contribution, EC2 production shape, 공개 vk 배포) = 별도 거버넌스.
-- **다음 액션** = **M4**(GPU/icicle v3 통합; 마지막 R&D) 또는 **M6**(독자 audit).
-  또는 브랜치 stack(M1→M3→M2→M5) 사용자 리뷰 후 순차 merge(전부 main 미반영, 누적).
+- **M6 독자 audit(readiness) = 브랜치 `v2/m6-audit`(M5 위) 에 landed**
+  (커밋 3슬라이스). 계획·scope·dossier = `docs/M6_AUDIT.md`.
+  - **audit scope manifest**(§2): 회로 정체성(M5 r1cs SHA 4모델), Poseidon2 해시상수,
+    public statement(`BatchCommitment`), in/out-of-scope(omission 은 out — zk 단독 보장 불가).
+  - **soundness dossier**(§3): M3 항등식·M2 host==circuit·commitment 바인딩·보장경계를
+    외부 감사인용 단일 인덱스로 통합.
+  - **full-batch tamper fixture**(§4, M3 §6 잔여 닫음): `TestT1FullBatchTamperRejection`
+    (P1 격리+debt==equity 경계 accept, P2, commitment, root) + `TestT3FullBatchTamperRejection`
+    (P3 sentinel = CollateralIndex 상향위조→collDiff<0 wrap, t3-≤ haircut). host `buildBatch`
+    가 해시·root·commitment 를 정직 재계산 → 단일 tamper 가 유일 불일치(격리). 재정식화
+    3패턴(P1·P2·P3)+2바인딩 전부 적대적 reject 실증. build/vet/test green.
+  - **잔여(거버넌스/외부)**: 외부 audit 펌 engagement + 프로덕션 MPC ceremony.
+    per-model t2/t4 전용 fixture 는 외부 audit 하네스(실제 testdata) 범위 — 패턴은
+    공유 helper(`core/circuit/cmp.go`) 등가로 커버.
+- **다음 액션** = **M4**(GPU/icicle v3 통합; 마지막 R&D, 회로 불변→audit 독립).
+  또는 브랜치 stack(M1→M3→M2→M5→M6) 사용자 리뷰 후 순차 merge(전부 main 미반영, 누적).
 - 측정 도구: `tools/hashshare`, `tools/cmpcost`(sovereign helper로 이전, 재현 가능).
 
 ## 가드레일 (PRODUCTION_ROADMAP.md §3)
