@@ -15,11 +15,11 @@ import (
 	"github.com/consensys/gnark-crypto/ecc/bn254/fr"
 )
 
-// EmptyAccountLeafNodeHash is the Poseidon2 hash (M2) of the empty (all-zero)
-// account leaf encoding used by every model in the v1 catalog. Inserted
-// as the verified "before" node when an account index has never been
-// written.
-var EmptyAccountLeafNodeHash, _ = new(big.Int).SetString("22f50b935816b134279cf57ea090e4c271cd30c43388849993e6200345e8cacc", 16)
+// EmptyAccountLeafNodeHash is the Poseidon2 SAFE-sponge hash (M2-revision) of
+// the empty (all-zero) 5-input account leaf used by every model in the v1
+// catalog. Inserted as the verified "before" node when an account index has
+// never been written.
+var EmptyAccountLeafNodeHash, _ = new(big.Int).SetString("1bb3780cc5444eaf1cc0d8881d08d1b32002c1c5f6c3ea214f355fcf9ecedcca", 16)
 
 // Field-encoded constants used by t3-specific packing arithmetic.
 // Identical layout to t4 for the universal tier-table packing

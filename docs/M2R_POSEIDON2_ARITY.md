@@ -167,12 +167,12 @@ host·circuit 양쪽이 import.
 해시정체성이 또 바뀐다(leaf=sponge, Merkle=Compress, root=Compress 체인). 갱신 대상
 (M2 §3.1 의 전수표 그대로, 값만 재계산):
 
-| 상수 | 위치 | 재계산 | 검출 |
+| 상수 | 위치 | 새 값 (M2R) | 검출 |
 |---|---|---|---|
-| `EmptyAccountLeafNodeHash` (×4) | `core/solvency/*/circuit/constants.go` | sponge(0,0,0,0,0) | t1 full e2e (prove) |
-| `emptyAccountTreeRootHex` | `pkg/verifier/verifier.go` | empty depth-28 tree root (Compress 체인) | **M5 full smoke** (verifier chain check) |
+| `EmptyAccountLeafNodeHash` (×4) | `core/solvency/*/circuit/constants.go` | `1bb3780c…edcca` (= sponge(0,0,0,0,0)) | t1 full e2e prove ✅ |
+| `emptyAccountTreeRootHex` | `pkg/verifier/verifier.go` | `146f0d04…b84f` (empty depth-28 root, Compress 체인) | **M5 full smoke** (verifier chain check) |
 | host `EmptyAccountLeafHash`, sumtree `emptyLeafHash` | `core/tree`, `core/sumtree` | 런타임 계산(자동) | — |
-| KAT freeze | `core/poseidon/kat_test.go`, `core/circuit/poseidon/kat_test.go` | 재freeze | test |
+| KAT freeze (host+circuit Poseidon, Compress, width-16 perm) | `core/poseidon/*`, `core/circuit/*` | 재freeze ✅ | test |
 
 > 교훈(M2): 상수 audit 은 `core/` 뿐 아니라 `pkg/verifier` 까지, in-memory e2e 가 아니라
 > **full-service smoke** 만 verifier chain check 를 실행한다 → slice ⑤ 필수.
@@ -180,11 +180,29 @@ host·circuit 양쪽이 import.
 ## 8. 슬라이스
 | # | 슬라이스 | 검증 | 상태 |
 |---|---|---|---|
-| ① | 본 스펙 문서 | — | 진행 |
-| ② | 모드 A: `Compress` (host+circuit) + merkle/tree/verifier 재배선 + perm KAT | build/vet/test-short; host==circuit; zkbnb-smt 2-to-1 확인 | 대기 |
-| ③ | 모드 B: width-16 SAFE sponge (host+circuit) + `Poseidon` 내부 교체 + safeparams + 3중 KAT | build/vet/test-short; 3중 검증 | 대기 |
-| ④ | 상수 갱신(§7) + M6 tamper 재green + t4 회수 실측(tools/hashshare) + 64M 외삽 | tamper green; 회수 측정 | 대기 |
-| ⑤ | M5 리허설 재실행(4모델 re-setup + smoke.sh) + manifest 갱신 + 문서/handoff/memory | full smoke green | 대기 |
+| ① | 본 스펙 문서 | — | ✅ |
+| ② | 모드 A: `Compress` (host+circuit) + merkle/tree/verifier 재배선 + perm KAT | build/vet/test-short; host==circuit; zkbnb-smt 2-to-1 확인 | ✅ |
+| ③ | 모드 B: width-16 SAFE sponge (host+circuit) + `Poseidon` 내부 교체 + safeparams + 3중 KAT | build/vet/test-short; 3중 검증 | ✅ |
+| ④ | 상수 갱신(§7) + M6 tamper 재green + t4 회수 실측(tools/hashshare) + 외삽 | tamper green; t1 e2e prove green; 회수 측정 | ✅ |
+| ⑤ | M5 리허설 재실행(4모델 re-setup + smoke.sh) + manifest 갱신 + 문서/handoff/memory | full smoke green | 진행 |
+
+### 8.1 회수 실측 (slice ④, 2026-06-23, tools/hashshare, t4 tier50/cap50)
+
+| 지표 | M3-원조(single-perm) | M2(rate-1 MD) | **M2R(B-full)** | vs M2 | vs 원조 |
+|---|---|---|---|---|---|
+| 총제약 @u8 | 516,411 | 986,919 | **492,411** | **−50.1%** | **−4.6%** |
+| 총제약 @u16 | — | — | 740,484 | — | — |
+| per-user slope | 32.7k | 61.6k | **31,009** | **−49.7%** | **−5.2%** |
+
+- 회귀 **완전 회수 + 원조 미세 하회**. Poseidon 이 profile Top 에서 사라짐(multicommit 56%·
+  rangecheck 30%·lookup 14% 가 지배) → 해싱은 더는 레버 아님.
+- **production 64M-shape**(cap500/tier50/users700) 함의: 회귀가 더한 per-user 초과
+  (61.6k−32.7k=28.9k)×700 ≈ **20.2M 초과 제거** → 회귀의 ~48.1M(A100-80GB급)에서
+  ~25M대(reformulation-alone −59.7% 수준, L40S급)로 복귀. COGS north-star 회복.
+  (선형 projection; per-user slope 는 capacity 무관, 측정된 31,009 기준.)
+- **상수 검증**: t1 full e2e prove(`TestT1ProverEndToEnd`) green = `EmptyAccountLeafNodeHash`
+  실증; M6 tamper(`TestT1FullBatchTamperRejection`) green. `emptyAccountTreeRootHex` 는
+  M5 full smoke(verifier chain check)가 검증 = slice ⑤.
 
 ## 9. 타이밍
 프로덕션 MPC ceremony 미실행(M5=리허설) → 지금 해시 변경 추가비용 0. 본 변경 후 M5
