@@ -122,10 +122,20 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
     `bootstrap-gpu.sh` `-curve=all` 필요(bn254-only 면 링크 실패). 박스 **stop**(종료 아님;
     key `zkpor-m4-gpu`/SG `sg-0fbe9968ad966b4a8`/instance `i-0072da3581fae86f1` 잔존 — 정리 시 삭제).
   - ⚠️ `go mod tidy`(tag 없이) 가 icicle dep strip → 재-`go get` 필요.
-- **다음 액션** = **M4 끝 → G21 R&D 마일스톤 전부 landed**(M1·M2·M3·M5·M6·M4). 남은 = 외부
-  audit 펌 engagement + 프로덕션 MPC ceremony(거버넌스). 브랜치 stack
-  (M1→M3→M2→M5→M6→M4) 사용자 리뷰 후 순차 merge(전부 main 미반영, 누적).
-- 측정 도구: `tools/hashshare`, `tools/cmpcost`(sovereign helper로 이전, 재현 가능).
+- **G21 R&D 마일스톤 전부 landed**(M1·M2·M3·M5·M6·M4). 거버넌스 잔여 = 외부 audit 펌
+  engagement + 프로덕션 MPC ceremony. 브랜치 stack(M1→M3→M2→M5→M6→M4) 미merge·누적.
+
+### ⚠️ 다음 액션 = M2-revision (Poseidon2 rate-1 회귀 수정) — B-full
+M4 part-B 측정 중 **중대한 회귀 발견**: M2가 Poseidon2를 **gnark 기본 width-2 rate-1 MD**
+(입력 1개당 permutation 1회)로 깔아 해시 제약이 ~2배 → **M3 재정식화 이득을 거의 상쇄**.
+- 실측: t4 cap50/u8 516k(원조)→**987k(+91%)**; production 64M-shape v1 64.3M → v2 **≈48.1M(순 −25%)**(재정식화 단독이면 −59.7%).
+- 원인: 원조는 arity-맞춤 단일 permutation; gnark MD는 rate-1(2-to-1)이라 multi-input마다 perm 폭증. **상세·계획 = 메모리 `m2-poseidon2-rate1-regression.md`**.
+- **결정 = B-full**(사용자): upstream Poseidon2 유지 + arity-적응형. 단 gnark에 wide-rate sponge 없음 → 직접 구현. 고정-arity(Merkle 2-to-1, leaf width-8)는 안전한 단일 perm; 가변 commitment만 hand-built sponge(audit-민감).
+- **신뢰 구현 기준**: 순열 재구현 금지(gnark 재사용); sponge는 **SAFE(ePrint 2023/522)** 규격; 근거 **Poseidon2 ePrint 2023/323**; 검증은 **외부 레퍼런스 KAT**(Horizen poseidon2)로 host AND circuit 대조(host==circuit 일치만으론 부족).
+- 슬라이스: ① 스펙 문서 → ② 고정-arity compression + 외부 KAT → ③ SAFE sponge + KAT → ④ 상수 갱신(EmptyAccountLeafNodeHash ×4 + verifier) + tamper + t4 실측 → ⑤ M5 리허설 재실행. 새 브랜치 `v2/m2r-poseidon2-arity`(stack tip 위) 권장.
+- **타이밍 유리**: 프로덕션 ceremony 미실행(M5=리허설) → 지금 해시 변경 추가비용 0.
+- 스파이크 증거 = `core/circuit/poseidon/arity_spike_test.go`(커밋됨, `go test -run Spike -v`).
+- 측정 도구: `tools/hashshare`(제약 카운트), `tools/cmpcost`. EC2 GPU 박스 `i-0072da3581fae86f1` **stopped**(B-full 회수 검증 후 production-scale prove 재측정 가능; 미정리 시 terminate).
 
 ## 가드레일 (PRODUCTION_ROADMAP.md §3)
 
