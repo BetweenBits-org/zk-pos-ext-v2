@@ -208,6 +208,27 @@ host·circuit 양쪽이 import.
 프로덕션 MPC ceremony 미실행(M5=리허설) → 지금 해시 변경 추가비용 0. 본 변경 후 M5
 리허설만 재실행하면 정체성 재고정 완료.
 
+## 9.1 회로 정체성 manifest (M2-revision, cap5/5_10, M5 §3 supersede)
+
+해시·Merkle 모드 변경 → 4모델 `.r1cs` SHA-256(결정적 회로 앵커) 전부 변경. M5 값 대체:
+
+| 모델 | M2-revision `.r1cs` SHA-256 | (M5 구값) |
+|---|---|---|
+| t1_simple_margin | `218b11bb765de8ad4e2597eaa1820d9ef6fe544e889d65a0eec840c2c785b866` | (891887d2…) |
+| t2_static_haircut_margin | `e4ca90c854c5c42bbfc3c097a601797d51d5f53e3d4ae4eb849e1ff8b7504bbc` | (c90a4722…) |
+| t3_tiered_haircut_margin_1pool | `c9062837adadb43b6d56aceaa876f3d7a749caf98184d6d7f0cd275a9b949191` | (3adee615…) |
+| t4_tiered_haircut_margin_3pool | `0653318e0b462b60f8ad57f1f5bcee88afac8fc079bf127375004169cba8a0e1` | (a41629c0…) |
+
+- r1cs 크기도 축소(예: t1 25.4MB→16.97MB) = 회수의 부수 실증. vk 는 비결정(MPC trust-root).
+
 ## 10. 진행 로그
 - 2026-06-23 — slice ① 스펙 확정. 2-모드(Compress + 단일 width-16 SAFE sponge c=2/r=14),
   tag=컴파일타임 단사 인코딩, 3중 검증, API 무변경. 브랜치 `v2/m2r-poseidon2-arity`.
+- 2026-06-23 — slice ②~⑤ 완료. **B-full landed**.
+  - ② Merkle Compress (host+circuit), zkbnb-smt 2-to-1 순수 확인. ③ width-16 SAFE sponge +
+    safeparams, 3중 검증 green. ④ 상수 갱신 + 회수 실측(cap50/u8 986,919→**492,411**,
+    −50.1%, 원조 −4.6%; per-user 61.6k→**31.0k**). ⑤ **4모델 full smoke green**(새 스택,
+    verifier chain check "All proofs verify passed" + user "verify pass") + r1cs manifest(§9.1).
+  - 잔여 = **프로덕션 MPC ceremony**(M5 §5 와 동일, 거버넌스/인프라). 본 변경으로 묶이는
+    재-ceremony 비용 0(리허설만 재실행). 외부 audit 가 sponge/Compress 모드를 SAFE/Poseidon2
+    레퍼런스와 함께 검토 + Horizen Rust perm 절대-외부 cross-check 권고(§6).
