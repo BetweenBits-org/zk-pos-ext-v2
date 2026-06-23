@@ -28,8 +28,12 @@
 #
 # It is idempotent. Then the GPU prover is built on the box with:
 #   CGO_ENABLED=1 go build -tags icicle -o /tmp/prover-gpu ./cmd/prover/
-# (R13-A also requires the gnark fork vendored at ./gnark-fork with the
-# Icicle v3 bundle applied — see docs/R13_GPU_RUNBOOK.md.)
+#
+# v2 (M4): NO gnark fork vendoring. M1 moved the engine to upstream gnark
+# v0.15, which carries the ICICLE backend natively
+# (backend/accelerated/icicle). The `-tags icicle` build links it directly
+# against icicle-gnark/v3 v3.2.2 — the R13 fork-vendor step is gone.
+# See docs/M4_GPU.md (supersedes the fork steps in docs/R13_GPU_RUNBOOK.md).
 
 set -euo pipefail
 source "$(dirname "$0")/_lib.sh"
@@ -88,9 +92,9 @@ ls -1 /usr/local/lib/backend/*/cuda/*.so 2>/dev/null || echo "WARNING: cuda back
 
 echo ""
 echo "=== GPU toolchain ready ==="
-echo "Next (R13-A/B/C): vendor gnark fork (./gnark-fork + Icicle v3 bundle),"
+echo "Next (v2/M4 — NO fork vendor; upstream gnark v0.15 native icicle):"
 echo "  CGO_ENABLED=1 go build -tags icicle -o /tmp/prover-gpu ./cmd/prover/,"
 echo "  then run the prover with LD_LIBRARY_PATH=/usr/local/lib:$CUDA_FOR_ICICLE/lib64"
-echo "  ICICLE_BACKEND_INSTALL_DIR=/usr/local/lib/backend. See docs/R13_GPU_RUNBOOK.md."
+echo "  ICICLE_BACKEND_INSTALL_DIR=/usr/local/lib/backend. See docs/M4_GPU.md."
 EOF
-log "GPU toolchain installed — proceed with the gnark-fork vendor + -tags icicle build (docs/R13_GPU_RUNBOOK.md)"
+log "GPU toolchain installed — proceed with the -tags icicle build (upstream native icicle; docs/M4_GPU.md)"

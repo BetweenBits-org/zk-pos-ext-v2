@@ -155,10 +155,17 @@ aws ec2 stop-instances --region us-east-1 --instance-ids <id>
 
 | # | 슬라이스 | 검증 | 상태 |
 |---|---|---|---|
-| 1 | 본 문서 (plan + v0.15 API + seam 설계 + EC2 절차) | (docs) | 진행 |
-| 2 | seam 재배선 (`corehost.Prove`/`NewProvingKey` + 4 runner + pkg/prover + go.mod) | **CPU** build/vet/test green | ⬜ |
-| 3 | 런북(R13/bootstrap-gpu) 갱신 + roadmap/HANDOFF/memory + icicle 코드리뷰 기록 | (docs) | ⬜ |
+| 1 | 본 문서 (plan + v0.15 API + seam 설계 + EC2 절차) | (docs) | ✅ |
+| 2 | seam 재배선 (`corehost.Prove`/`NewProvingKey` + 4 runner + pkg/prover + go.mod) | **CPU** build/vet/test green | ✅ |
+| 3 | 런북(R13/bootstrap-gpu) 갱신 + roadmap/HANDOFF/memory + icicle 코드리뷰 기록 | (docs) | 진행 |
 | B | 새 EC2 GPU 구성 + `-tags icicle` 빌드 + GPU prove 실측 | EC2 roundtrip + 속도 | ⬜ |
+
+### icicle 경로 코드리뷰 (CUDA 부재 → 컴파일 대신 v0.15 소스 대조)
+`core/host/prove_icicle.go` (`//go:build icicle`) 를 gnark v0.15 소스와 대조 검증:
+- `iciclegroth16.NewProvingKey(ecc.ID) groth16.ProvingKey` — 존재(`accelerated/icicle/groth16/groth16_icicle.go`). icicle pk 는 표준 `groth16_bn254.ProvingKey` 임베드 + `deviceInfo`(nil) → `.pk` 바이트 동일, `UnsafeReadFrom`(인터페이스) 가용.
+- `iciclegroth16.Prove(cs, pk, w, …icicle.Option)` — 존재. device pointer 는 첫 Prove 의 `setupDevicePointers`(lazy, `setupMu`) 에서 구성 → load 시 표준 `UnsafeReadFrom` 으로 충분.
+- 반환 `groth16.Proof` = backend/groth16.Proof (runner 의 `groth16.Verify` 와 정합).
+→ 타입·시그니처 정합 확인. 실제 CGO 링크·실행은 part B(EC2).
 
 ---
 
@@ -170,9 +177,16 @@ aws ec2 stop-instances --region us-east-1 --instance-ids <id>
   성공. 프로덕션 전 device init 하드닝 필요(별도).
 - **crossover**: 소형 배치는 GPU 가 느림 — 대형(≥4M) 에서만 이득. shape 정책은
   COGS 분석(별도).
-- **go.mod icicle dep**: `icicle-gnark/v3` 는 CGO/CUDA — `!icicle` 빌드에선
-  import 안 됨(tag-gated) → CPU 빌드 무영향. go.sum 만 추가.
+- **go.mod icicle dep**: `icicle-gnark/v3 v3.2.2` 는 CGO/CUDA — `!icicle`
+  빌드에선 import 안 됨(tag-gated) → CPU 빌드 무영향. go.mod 에 `// indirect`
+  로 존재. ⚠️ **`go mod tidy` (tag 없이) 는 이 require 를 strip 함** (tidy 가
+  `icicle` tag 파일을 분석 안 함) → EC2 `-tags icicle` 빌드 깨짐. tidy 후 반드시
+  `go get github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2` 재실행.
 
 ## 7. 진행 로그
+- 2026-06-23 — 슬라이스 2~3: seam 재배선(`corehost.Prove`/`NewProvingKey`,
+  4 runner + pkg/prover + go.mod icicle dep). CPU build/vet/test-short + t1 e2e +
+  M6 tamper green. icicle 경로 v0.15 소스 대조 코드리뷰(§5). 런북(R13/bootstrap-gpu)
+  v2 supersede 반영. 잔여 = part B(EC2 실측).
 - 2026-06-23 — 슬라이스 1: M4 계획 + v0.15 icicle API 변경 + seam 설계 + EC2 절차.
   브랜치 `v2/m4-gpu-icicle` (M6 위).

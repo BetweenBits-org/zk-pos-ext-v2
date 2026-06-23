@@ -43,10 +43,13 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
         — audit scope manifest + soundness dossier + full-batch tamper fixture
           (t1: P1 격리+경계/P2/binding, t3: P3 sentinel/haircut-≤). M3 §6 잔여 닫힘.
           외부 audit engagement + 프로덕션 MPC ceremony 는 거버넌스(별도). `docs/M6_AUDIT.md`.
-  → M4  GPU 영구 통합 (upstream icicle v3.2.2)  ← 남은 R&D (회로 불변, audit 독립)
+  → M4  GPU 영구 통합 (upstream icicle v3.2.2)  🟡 seam landed (`v2/m4-gpu-icicle`, M6 위)
+        — deprecated WithIcicleAcceleration → upstream v0.15 accelerated/icicle
+          backend 재배선. CPU green. icicle 경로 = 코드리뷰(CUDA 부재) + EC2 실측 잔여.
+          `docs/M4_GPU.md`.
 ```
 
-## Current State (2026-06-23 — M1·M3·M2·M5·M6 브랜치 landed)
+## Current State (2026-06-23 — M1·M3·M2·M5·M6 landed; M4 seam landed)
 
 - **M0 de-risk 완료** (커밋 `16758c2` + roadmap 반영): spike A/B/C. 결론 —
   M3(Poseidon2-GKR) 보류, M2(BN254 Poseidon2) 유지, **비교 재정식화**(46-57%
@@ -101,8 +104,21 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
   - **잔여(거버넌스/외부)**: 외부 audit 펌 engagement + 프로덕션 MPC ceremony.
     per-model t2/t4 전용 fixture 는 외부 audit 하네스(실제 testdata) 범위 — 패턴은
     공유 helper(`core/circuit/cmp.go`) 등가로 커버.
-- **다음 액션** = **M4**(GPU/icicle v3 통합; 마지막 R&D, 회로 불변→audit 독립).
-  또는 브랜치 stack(M1→M3→M2→M5→M6) 사용자 리뷰 후 순차 merge(전부 main 미반영, 누적).
+- **M4 GPU 통합 = 브랜치 `v2/m4-gpu-icicle`(M6 위), seam landed**. 계획·EC2 절차 = `docs/M4_GPU.md`.
+  - **v0.15 API 변경**: M1 upstream 이전이 GPU 경로를 바꿈 — deprecated
+    `backend.WithIcicleAcceleration()`(v0.15 런타임 에러) → 별도 백엔드
+    `backend/accelerated/icicle/groth16`(독자 Prove + device-pointer pk).
+  - **seam 재배선**: `core/host/prove_{cpu,icicle}.go` = `ProverOptions()` 제거 →
+    `NewProvingKey`+`Prove` 2함수. 4 prover_runner + `pkg/prover/load.go` pk-load
+    + go.mod `icicle-gnark/v3 v3.2.2`(indirect, tag-gated). icicle pk 가 표준 pk
+    임베드 → `.pk`·trusted-setup 불변. R13 fork-벤더 미결정 = upstream 채택으로 소멸.
+  - **검증**: CPU build/vet/test-short + t1 e2e + M6 tamper green. icicle 경로는
+    CUDA 부재로 로컬 컴파일 불가 → v0.15 소스 대조 코드리뷰(`docs/M4_GPU.md §5`).
+  - **잔여 = part B(EC2 실측)**: 새 GPU 박스 + `-tags icicle` 빌드 + GPU prove +
+    대형 shape 속도(R13 기준 4.4M 2.65×). ⚠️ `go mod tidy`(tag 없이) 가 icicle dep
+    strip → 재-`go get` 필요.
+- **다음 액션** = **M4 part B(EC2 GPU 실측)** 진행 중. 그 후 브랜치 stack
+  (M1→M3→M2→M5→M6→M4) 사용자 리뷰 후 순차 merge(전부 main 미반영, 누적).
 - 측정 도구: `tools/hashshare`, `tools/cmpcost`(sovereign helper로 이전, 재현 가능).
 
 ## 가드레일 (PRODUCTION_ROADMAP.md §3)

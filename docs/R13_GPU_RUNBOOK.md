@@ -1,5 +1,15 @@
 # R13 GPU Prove — Runbook & Verified Result
 
+> **⚠️ v2 (M4) supersedes the fork-vendor steps below.** This runbook is the
+> **v1** record: it vendored the bnb-chain gnark fork (`./gnark-fork`) + a
+> bb-por Icicle v3 bundle and switched GPU on via the now-deprecated
+> `backend.WithIcicleAcceleration()`. In **v2**, M1 moved the engine to
+> upstream gnark v0.15, which carries the ICICLE backend natively — so the
+> fork-vendor step (procedure §3, "permanent-integration decision") is GONE
+> and the on/off seam is the new `backend/accelerated/icicle` API. For the
+> current GPU build + EC2 procedure, see **`docs/M4_GPU.md`**. The measured
+> RESULT below (crossover, 2.65× @ 4.4M on L4) remains the v1 baseline.
+
 PRODUCTION_ROADMAP Stage **R13 (Prove-path 가속 & 스케일)**. This is the
 end-to-end procedure that was actually run (2026-06) to port the GPU prove
 path onto zkpor and validate it on a real GPU box, plus the measured result.
