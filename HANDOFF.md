@@ -46,7 +46,8 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
   → M4  GPU 영구 통합 (upstream icicle v3.2.2)  🟢 브랜치 landed + EC2 검증 (`v2/m4-gpu-icicle`, M6 위)
         — deprecated WithIcicleAcceleration → upstream v0.15 accelerated/icicle
           backend 재배선. EC2 L4 실측: -tags icicle 빌드+GPU prove+verify OK,
-          speedup 7.0M=3.22×(R13 재현·초과). `-curve=all` 필요 발견. `docs/M4_GPU.md`.
+          **prover-phase(warm) 5.13×@7M = R13 5.18×@4.4M 동일**(가속 보존),
+          overall 3.41×. `-curve=all` 필요 발견. `docs/M4_GPU.md`.
 ```
 
 ## Current State (2026-06-23 — M1·M3·M2·M5·M6·M4 전부 landed; M4 EC2-검증)
@@ -114,9 +115,10 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
     임베드 → `.pk`·trusted-setup 불변. R13 fork-벤더 미결정 = upstream 채택으로 소멸.
   - **검증(CPU)**: build/vet/test-short + t1 e2e + M6 tamper green.
   - **검증(GPU, part B 완료)**: 새 EC2 L4(g6.4xlarge, us-east-1) 실측 — `-tags icicle`
-    빌드+링크 OK, `TestT1GPUProveSmoke`(GPU prove+verify) PASS, `TestT1GPUProveScale`
-    speedup **512k=1.51× / 7.0M=3.22×**(R13 2.65×@4.4M 재현·초과). `gpu_smoke_test.go`
-    (//go:build icicle) 추가. **핵심 발견**: upstream dispatcher 가 4커브 import →
+    빌드+링크 OK, `TestT1GPUProveSmoke`(GPU prove+verify) PASS, `TestT1GPUProveScale`(7.0M):
+    **prover-phase(warm) 5.13× = R13 5.18×@4.4M 동일**(가속 보존; CPU 16.65s→GPU 3.25s),
+    overall 3.41×(witness-solve 2.3s 희석). `gpu_smoke_test.go`(//go:build icicle, solve
+    분리+warm 2회차) 추가. **핵심 발견**: upstream dispatcher 가 4커브 import →
     `bootstrap-gpu.sh` `-curve=all` 필요(bn254-only 면 링크 실패). 박스 **stop**(종료 아님;
     key `zkpor-m4-gpu`/SG `sg-0fbe9968ad966b4a8`/instance `i-0072da3581fae86f1` 잔존 — 정리 시 삭제).
   - ⚠️ `go mod tidy`(tag 없이) 가 icicle dep strip → 재-`go get` 필요.

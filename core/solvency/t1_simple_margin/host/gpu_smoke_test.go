@@ -153,16 +153,47 @@ func TestT1GPUProveScale(t *testing.T) {
 		t.Fatalf("public witness: %v", err)
 	}
 
+	// Witness-solve phase, measured standalone. groth16.Prove internally
+	// solves (r1cs.Solve) then does the proof compute (FFT/NTT + MSM); the
+	// solve is CPU-only and identical for both backends. So the GPU-relevant
+	// PROVER PHASE = Prove_total − solve (comparable to R13's "prover phase
+	// (MSM/NTT)" split, e.g. 5.18× @ 4.4M on L4). The overall speedup is
+	// diluted by this CPU solve, so prover-phase is the meaningful metric.
+	solveStart := time.Now()
+	if _, err := ccs.Solve(w); err != nil {
+		t.Fatalf("solve: %v", err)
+	}
+	solveDur := time.Since(solveStart)
+
+	// prove twice per backend → report the WARM (2nd) run. The first run
+	// pays one-time costs (GPU: warmUpDevice + pk device-pointer setup + NTT
+	// domain init; CPU: domain/JIT warmup). A long-lived prover pod proves
+	// many batches warm, so the steady-state (warm) number is the COGS-
+	// relevant one and the fair match to R13's warm-service prover phase.
+	prove := func(name string, fn func() (groth16.Proof, error)) (cold, warm time.Duration) {
+		t0 := time.Now()
+		p1, err := fn()
+		cold = time.Since(t0)
+		if err != nil {
+			t.Fatalf("%s prove (cold): %v", name, err)
+		}
+		if err := groth16.Verify(p1, vk, pubW); err != nil {
+			t.Fatalf("%s verify (cold): %v", name, err)
+		}
+		t1 := time.Now()
+		p2, err := fn()
+		warm = time.Since(t1)
+		if err != nil {
+			t.Fatalf("%s prove (warm): %v", name, err)
+		}
+		if err := groth16.Verify(p2, vk, pubW); err != nil {
+			t.Fatalf("%s verify (warm): %v", name, err)
+		}
+		return cold, warm
+	}
+
 	// CPU prove (standard backend).
-	cpuStart := time.Now()
-	cpuProof, err := groth16.Prove(ccs, pk, w)
-	cpuDur := time.Since(cpuStart)
-	if err != nil {
-		t.Fatalf("CPU prove: %v", err)
-	}
-	if err := groth16.Verify(cpuProof, vk, pubW); err != nil {
-		t.Fatalf("CPU verify: %v", err)
-	}
+	_, cpuWarm := prove("CPU", func() (groth16.Proof, error) { return groth16.Prove(ccs, pk, w) })
 
 	// GPU prove via the seam (ICICLE pk loaded from the standard pk bytes).
 	var buf bytes.Buffer
@@ -173,18 +204,15 @@ func TestT1GPUProveScale(t *testing.T) {
 	if _, err := gpuPK.UnsafeReadFrom(&buf); err != nil {
 		t.Fatalf("gpu pk UnsafeReadFrom: %v", err)
 	}
-	gpuStart := time.Now()
-	gpuProof, err := corehost.Prove(ccs, gpuPK, w)
-	gpuDur := time.Since(gpuStart)
-	if err != nil {
-		t.Fatalf("GPU prove: %v", err)
-	}
-	if err := groth16.Verify(gpuProof, vk, pubW); err != nil {
-		t.Fatalf("GPU verify: %v", err)
-	}
+	gpuCold, gpuWarm := prove("GPU", func() (groth16.Proof, error) { return corehost.Prove(ccs, gpuPK, w) })
 
-	t.Logf("RESULT constraints=%d CPU=%s GPU=%s speedup=%.2fx",
-		ccs.GetNbConstraints(), cpuDur, gpuDur, float64(cpuDur)/float64(gpuDur))
+	cpuPhase := cpuWarm - solveDur
+	gpuPhase := gpuWarm - solveDur
+	t.Logf("RESULT constraints=%d solve(CPU)=%s", ccs.GetNbConstraints(), solveDur)
+	t.Logf("  CPU  warm total=%s prover-phase=%s", cpuWarm, cpuPhase)
+	t.Logf("  GPU  cold total=%s | warm total=%s prover-phase=%s", gpuCold, gpuWarm, gpuPhase)
+	t.Logf("  SPEEDUP(warm)  overall=%.2fx  PROVER-PHASE=%.2fx  (R13 v1 L4: 2.65x overall / 5.18x phase @4.4M)",
+		float64(cpuWarm)/float64(gpuWarm), float64(cpuPhase)/float64(gpuPhase))
 }
 
 // genT1Accounts builds `users` distinct solvent accounts, each holding

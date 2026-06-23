@@ -170,15 +170,23 @@ aws ec2 stop-instances --region us-east-1 --instance-ids <id>
 - ✅ **GPU prove + verify** — `TestT1GPUProveSmoke`(production seam 경로: 표준
   Setup→직렬화→`corehost.NewProvingKey`(icicle)+UnsafeReadFrom→`corehost.Prove`(GPU)
   →Verify) PASS. `[INFO] ICICLE backend loaded`, "GPU proof verified".
-- ✅ **속도(CPU vs GPU, 동일 witness, `TestT1GPUProveScale`)**:
+- ✅ **속도 — overall vs prover-phase (`TestT1GPUProveScale`, warm steady-state)**.
+  prover-phase = Prove total − witness-solve(CPU, 두 백엔드 공통). prove 2회 측정 →
+  **warm(2회차) 보고**(1회차=cold 는 GPU `warmUpDevice` + pk device-pointer setup +
+  NTT domain init 의 1회성 비용 포함). GPU 가속은 MSM/NTT(prover-phase)에만 적용.
 
-  | 제약 | CPU prove | GPU prove | speedup |
-  |--:|--:|--:|--:|
-  | 511,865 | 1.73 s | 1.15 s | **1.51×** |
-  | 6,992,657 | 19.79 s | 6.15 s | **3.22×** |
+  | 제약 | solve(CPU) | CPU prover-phase | GPU prover-phase(warm) | **prover-phase** | overall |
+  |--:|--:|--:|--:|--:|--:|
+  | 6,992,657 | 2.32 s | 16.65 s | 3.25 s | **5.13×** | 3.41× |
 
-  → 스케일에 따라 이득 증가(R13 v1 기준 2.65×@4.4M L4 **재현·초과**). prove 의
-  MSM/NTT 만 GPU; Setup/witness-solve 는 CPU(동일).
+  - **v1(R13, 4.4M, L4) = 2.65× overall / 5.18× prover-phase.** v2 = 3.41× / **5.13×**.
+    → **prover-phase 가속 보존**(5.13× ≈ 5.18×): fork→upstream + Poseidon2 + 비교
+    재정식화로 스택·회로를 통째로 바꿨는데도 GPU MSM/NTT 이점 **무손상**. (제약수는
+    회로가 달라 7.0M vs 4.4M — 절대-시간 비교 아님; *배수*가 동일.)
+  - **overall(3.41×)은 CPU witness-solve(2.3s)에 희석**된 값 → **장수 prover 파드의
+    per-batch COGS 엔 prover-phase(5.13×)가 의미** 있는 지표.
+  - cold-start: GPU cold 6.15s → warm 5.57s = 1회성 ~0.6s(device warmup/setup); 상주 파드면 분할상환.
+  - 소형: 511,865 제약 overall **1.51×**(prover-phase 는 더 큼) — crossover 는 sub-M 에서 이미 통과.
 
 - ⚠️ **핵심 발견 — `build.sh -curve=all` 필요**(v1 fork 대비 차이): upstream v0.15
   `accelerated/icicle/groth16` dispatcher 가 4커브(bn254 + bls12-377/381 + bw6-761)
@@ -210,9 +218,12 @@ aws ec2 stop-instances --region us-east-1 --instance-ids <id>
   `go get github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2` 재실행.
 
 ## 7. 진행 로그
+- 2026-06-23 — part B (prover-phase): 박스 재시작 후 warm/cold + solve 분리 측정. v2
+  7.0M **prover-phase 5.13×(warm)** / overall 3.41× → R13 v1 5.18×@4.4M **사실상 동일**
+  (가속 보존 실증). gpu_smoke_test.go 에 solve 타이밍 + warm 2회차 추가. 박스 재-stop.
 - 2026-06-23 — part B: 새 EC2 L4 박스에서 v2 스택 실측. `-tags icicle` 빌드+링크 OK
-  (4커브 lib 필요 발견 → `-curve=all`), GPU prove+verify OK, speedup 512k=1.51× /
-  7.0M=3.22×(R13 재현·초과). gpu_smoke_test.go(correctness+scale) 추가. 박스 stop.
+  (4커브 lib 필요 발견 → `-curve=all`), GPU prove+verify OK, overall 512k=1.51× /
+  7.0M=3.22×(초기, cold-ish). gpu_smoke_test.go(correctness+scale) 추가.
 - 2026-06-23 — 슬라이스 2~3: seam 재배선(`corehost.Prove`/`NewProvingKey`,
   4 runner + pkg/prover + go.mod icicle dep). CPU build/vet/test-short + t1 e2e +
   M6 tamper green. icicle 경로 v0.15 소스 대조 코드리뷰(§5). 런북(R13/bootstrap-gpu)
