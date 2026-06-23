@@ -9,12 +9,13 @@ import (
 	gnarkposeidon2 "github.com/consensys/gnark/std/permutation/poseidon2"
 )
 
-// SPIKE (M2-revision / B): the engine's Poseidon wrapper hashes EVERYTHING
-// through the default Poseidon2 Merkle-Damgard hasher, whose permutation is
-// width-2 (rate 1) — i.e. ONE permutation per input element. This spike
-// isolates the per-hash cost of (a) the current rate-1 MD hasher vs (b) a
-// single wider-width permutation, to estimate how much a faithful-arity /
-// higher-rate port would recover the constraints M2 inflated.
+// SPIKE (M2-revision / B) — HISTORICAL diagnostic. It quantified the M2 rate-1
+// Merkle-Damgard regression (ONE permutation per input element) that justified
+// B-full; that change is now implemented (the engine Poseidon is the width-16
+// SAFE sponge, Merkle uses width-2 Compress). mdSpikeCircuit below therefore now
+// exercises the SAFE sponge, not the old MD hasher; the per-width permutation
+// costs in section (B) still hold. Kept as the evidence trail referenced by the
+// M2-revision handoff; production recovery is measured via tools/hashshare.
 //
 // gnark-crypto BN254 supports widths 2,3 (hardcoded matrix) + 4,8,12,16
 // (constants table, audited rF/rP). A width-w permutation absorbs (w-1)

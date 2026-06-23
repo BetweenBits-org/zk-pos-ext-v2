@@ -11,7 +11,7 @@ import (
 	cp "github.com/BetweenBits-org/zk-pos-ext/core/circuit/poseidon"
 )
 
-// poseidon2Circuit asserts the in-circuit original Poseidon of (In0, In1)
+// poseidon2Circuit asserts the in-circuit SAFE-sponge Poseidon of (In0, In1)
 // equals a public expected value.
 type poseidon2Circuit struct {
 	In0, In1 frontend.Variable
@@ -23,14 +23,14 @@ func (c *poseidon2Circuit) Define(api frontend.API) error {
 	return nil
 }
 
-// TestCircuitPoseidonMatchesHostKAT proves the in-circuit Poseidon2 reproduces
-// the host hash identity (the host↔circuit invariant the engine relies on):
-// Poseidon(1,2) must equal the frozen host KAT[0]. Uses Compile+Solve (no
-// Setup/Prove), so it runs under -short and guards the circuit gadget that the
-// heavy e2e/setup smokes skip in short mode.
+// TestCircuitPoseidonMatchesHostKAT proves the in-circuit Poseidon2 SAFE sponge
+// reproduces the host hash identity (the host↔circuit invariant the engine
+// relies on): Poseidon(1,2) must equal the frozen host KAT[0]. Uses
+// Compile+Solve (no Setup/Prove), so it runs under -short and guards the circuit
+// gadget that the heavy e2e/setup smokes skip in short mode.
 func TestCircuitPoseidonMatchesHostKAT(t *testing.T) {
 	want, ok := new(big.Int).SetString(
-		"4443443265955166080716935670700081889283598504231460571509928329665379862364", 10)
+		"1805360947960376545644094472034869394322795142972126159881195413188388053331", 10)
 	if !ok {
 		t.Fatal("bad expected literal")
 	}

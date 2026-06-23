@@ -24,11 +24,12 @@ func (c *arityCircuit) Define(api frontend.API) error {
 }
 
 // TestEnginePoseidonArities checks host core/poseidon.Poseidon == circuit
-// core/circuit/poseidon.Poseidon for several input arities (the engine hashes
-// 1,2,3,...,15 inputs across leaf/commitment/asset-id paths). The 2-input
-// spike alone does not cover multi-block MD behaviour.
+// core/circuit/poseidon.Poseidon across input arities, including the SAFE
+// sponge's rate-14 chunk boundaries (13 = single chunk, 14 = exactly one
+// permutation, 15/16 = spill into a second chunk, 28 = two full chunks, 29 =
+// spill into a third, 100 = large multi-chunk like the per-user commitments).
 func TestEnginePoseidonArities(t *testing.T) {
-	for _, n := range []int{1, 2, 3, 4, 5, 15} {
+	for _, n := range []int{1, 2, 3, 4, 5, 13, 14, 15, 16, 28, 29, 100} {
 		hostIn := make([]*fr.Element, n)
 		circIn := make([]frontend.Variable, n)
 		for i := 0; i < n; i++ {

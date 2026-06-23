@@ -145,15 +145,22 @@ return S[0]                     # squeeze 1
 tag/파라미터 공유 = 순수 패키지 `core/poseidon/safeparams`(gnark frontend 무의존, big.Int/uint).
 host·circuit 양쪽이 import.
 
-## 6. 검증 계획 (3중)
+## 6. 검증 (3중) — 구현됨
 
-1. **permutation 외부 KAT** — width-2·16 permutation 출력을 Horizen Labs poseidon2
-   레퍼런스(또는 ePrint 2023/323 sage) 벡터와 대조(host). gnark-crypto 가 Horizen 레퍼런스
-   기반임을 코드 주석이 명시 → 표준 permutation 임을 외부 앵커로 고정.
-2. **SAFE 스펙 trace 벡터** — §5 구성을 손으로 trace 한 (입력→capacity init→perm 수→출력)
-   벡터를 frozen, host 로 재현.
-3. **host==circuit** — `Compress` 및 sponge 를 arity {1,2,4,5,14,15,29,대형} 에서 host==circuit
-   동치(guard 테스트, 기존 `TestEnginePoseidonArities` 확장).
+1. **permutation cross-impl KAT** (`TestWidth16PermutationKAT`) — width-16 permutation
+   을 **두 독립 구현**(host gnark-crypto ↔ circuit gnark)이 동일 출력을 내는지 + frozen
+   회귀벡터(lane0) 대조. permutation 자체는 upstream(미수정)이며 그 표준-부합은 upstream
+   의 `TestExternalMatrix`(MDS 행렬을 ePrint 2023/323 와 대조)가 앵커. Compress(width-2)도
+   host==circuit(`TestEngineCompressHostMatchesCircuit`) + frozen KAT(`TestCompressKAT`).
+   > 솔직한 한계: 본 repo 환경에서 Horizen **Rust** 레퍼런스 실행은 불가 → width-16 의
+   > 절대-외부(non-Consensys) 벡터 대조는 **외부 audit 단계** 권고. 현 앵커 = cross-impl
+   > (gnark-crypto↔gnark, 독립 코드) + upstream paper-matrix test + frozen 회귀벡터.
+2. **SAFE 스펙 trace 벡터** (`TestSpongeMatchesSAFETrace`) — §5 구성을 prose 기준으로 **독립
+   재구현**한 trace 가 production sponge 와 arity {1,4,5,13,14,15,16,28,29,50} 에서 일치.
+   tag 단사성(`TestDeriveTagInjective`).
+3. **host==circuit** (`TestEnginePoseidonArities`) — sponge 를 arity {1,2,3,4,5,13,14,15,16,
+   28,29,100}(rate-14 chunk 경계 포함) 에서 host==circuit 동치. engine 해시정체성 KAT
+   freeze(host `TestHostPoseidonKAT` + circuit `TestCircuitPoseidonMatchesHostKAT`).
 
 ## 7. 하드코딩 해시상수 갱신 (= 해시정체성 재변경 = ceremony 체크리스트)
 

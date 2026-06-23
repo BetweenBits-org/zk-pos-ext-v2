@@ -9,21 +9,22 @@ import (
 	vp "github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
 )
 
-// Known-answer vectors freezing the host Poseidon2 hash identity (M2). These
-// values are the engine's account-leaf / SMT-node / commitment hash contract —
-// any change here is a hash-identity change requiring re-ceremony + re-audit
-// (G21). They deliberately differ from the M1 original-Poseidon vectors; the
-// circuit KAT (core/circuit/poseidon) cross-checks the first against the
-// in-circuit hasher so host==circuit stays frozen.
+// Known-answer vectors freezing the host Poseidon2 SAFE-sponge hash identity
+// (M2-revision). These values are the engine's account-leaf / commitment hash
+// contract — any change here is a hash-identity change requiring re-ceremony +
+// re-audit (G21). They deliberately differ from the M2 rate-1 Merkle-Damgard
+// vectors; the circuit KAT (core/circuit/poseidon) cross-checks the first
+// against the in-circuit sponge so host==circuit stays frozen. (Merkle 2-to-1
+// nodes use Compress — see compress_test.go.)
 func mk(u uint64) *fr.Element { return new(fr.Element).SetUint64(u) }
 
 var hostPoseidonKAT = []struct {
 	in   []*fr.Element
 	want string // decimal
 }{
-	{[]*fr.Element{mk(1), mk(2)}, "4443443265955166080716935670700081889283598504231460571509928329665379862364"},
-	{[]*fr.Element{mk(0), mk(0), mk(0)}, "9289224863158494330721120939755508857328918736253634981188530476773697459667"},
-	{[]*fr.Element{mk(123456789), mk(987654321), mk(555)}, "14337106944203884748956979194946946614259495444197777158969562485181058884902"},
+	{[]*fr.Element{mk(1), mk(2)}, "1805360947960376545644094472034869394322795142972126159881195413188388053331"},
+	{[]*fr.Element{mk(0), mk(0), mk(0)}, "12672312770679561010153613977784866963826344913134634777876501678672782592737"},
+	{[]*fr.Element{mk(123456789), mk(987654321), mk(555)}, "289718689905058187338256373668215959515209380074736449762459041964102670654"},
 }
 
 func TestHostPoseidonKAT(t *testing.T) {
