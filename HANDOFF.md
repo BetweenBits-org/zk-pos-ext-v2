@@ -43,13 +43,13 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
         — audit scope manifest + soundness dossier + full-batch tamper fixture
           (t1: P1 격리+경계/P2/binding, t3: P3 sentinel/haircut-≤). M3 §6 잔여 닫힘.
           외부 audit engagement + 프로덕션 MPC ceremony 는 거버넌스(별도). `docs/M6_AUDIT.md`.
-  → M4  GPU 영구 통합 (upstream icicle v3.2.2)  🟡 seam landed (`v2/m4-gpu-icicle`, M6 위)
+  → M4  GPU 영구 통합 (upstream icicle v3.2.2)  🟢 브랜치 landed + EC2 검증 (`v2/m4-gpu-icicle`, M6 위)
         — deprecated WithIcicleAcceleration → upstream v0.15 accelerated/icicle
-          backend 재배선. CPU green. icicle 경로 = 코드리뷰(CUDA 부재) + EC2 실측 잔여.
-          `docs/M4_GPU.md`.
+          backend 재배선. EC2 L4 실측: -tags icicle 빌드+GPU prove+verify OK,
+          speedup 7.0M=3.22×(R13 재현·초과). `-curve=all` 필요 발견. `docs/M4_GPU.md`.
 ```
 
-## Current State (2026-06-23 — M1·M3·M2·M5·M6 landed; M4 seam landed)
+## Current State (2026-06-23 — M1·M3·M2·M5·M6·M4 전부 landed; M4 EC2-검증)
 
 - **M0 de-risk 완료** (커밋 `16758c2` + roadmap 반영): spike A/B/C. 결론 —
   M3(Poseidon2-GKR) 보류, M2(BN254 Poseidon2) 유지, **비교 재정식화**(46-57%
@@ -112,12 +112,16 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
     `NewProvingKey`+`Prove` 2함수. 4 prover_runner + `pkg/prover/load.go` pk-load
     + go.mod `icicle-gnark/v3 v3.2.2`(indirect, tag-gated). icicle pk 가 표준 pk
     임베드 → `.pk`·trusted-setup 불변. R13 fork-벤더 미결정 = upstream 채택으로 소멸.
-  - **검증**: CPU build/vet/test-short + t1 e2e + M6 tamper green. icicle 경로는
-    CUDA 부재로 로컬 컴파일 불가 → v0.15 소스 대조 코드리뷰(`docs/M4_GPU.md §5`).
-  - **잔여 = part B(EC2 실측)**: 새 GPU 박스 + `-tags icicle` 빌드 + GPU prove +
-    대형 shape 속도(R13 기준 4.4M 2.65×). ⚠️ `go mod tidy`(tag 없이) 가 icicle dep
-    strip → 재-`go get` 필요.
-- **다음 액션** = **M4 part B(EC2 GPU 실측)** 진행 중. 그 후 브랜치 stack
+  - **검증(CPU)**: build/vet/test-short + t1 e2e + M6 tamper green.
+  - **검증(GPU, part B 완료)**: 새 EC2 L4(g6.4xlarge, us-east-1) 실측 — `-tags icicle`
+    빌드+링크 OK, `TestT1GPUProveSmoke`(GPU prove+verify) PASS, `TestT1GPUProveScale`
+    speedup **512k=1.51× / 7.0M=3.22×**(R13 2.65×@4.4M 재현·초과). `gpu_smoke_test.go`
+    (//go:build icicle) 추가. **핵심 발견**: upstream dispatcher 가 4커브 import →
+    `bootstrap-gpu.sh` `-curve=all` 필요(bn254-only 면 링크 실패). 박스 **stop**(종료 아님;
+    key `zkpor-m4-gpu`/SG `sg-0fbe9968ad966b4a8`/instance `i-0072da3581fae86f1` 잔존 — 정리 시 삭제).
+  - ⚠️ `go mod tidy`(tag 없이) 가 icicle dep strip → 재-`go get` 필요.
+- **다음 액션** = **M4 끝 → G21 R&D 마일스톤 전부 landed**(M1·M2·M3·M5·M6·M4). 남은 = 외부
+  audit 펌 engagement + 프로덕션 MPC ceremony(거버넌스). 브랜치 stack
   (M1→M3→M2→M5→M6→M4) 사용자 리뷰 후 순차 merge(전부 main 미반영, 누적).
 - 측정 도구: `tools/hashshare`, `tools/cmpcost`(sovereign helper로 이전, 재현 가능).
 

@@ -157,8 +157,34 @@ aws ec2 stop-instances --region us-east-1 --instance-ids <id>
 |---|---|---|---|
 | 1 | 본 문서 (plan + v0.15 API + seam 설계 + EC2 절차) | (docs) | ✅ |
 | 2 | seam 재배선 (`corehost.Prove`/`NewProvingKey` + 4 runner + pkg/prover + go.mod) | **CPU** build/vet/test green | ✅ |
-| 3 | 런북(R13/bootstrap-gpu) 갱신 + roadmap/HANDOFF/memory + icicle 코드리뷰 기록 | (docs) | 진행 |
-| B | 새 EC2 GPU 구성 + `-tags icicle` 빌드 + GPU prove 실측 | EC2 roundtrip + 속도 | ⬜ |
+| 3 | 런북(R13/bootstrap-gpu) 갱신 + roadmap/HANDOFF/memory + icicle 코드리뷰 기록 | (docs) | ✅ |
+| B | 새 EC2 GPU 구성 + `-tags icicle` 빌드 + GPU prove 실측 (§B) | EC2 roundtrip + 속도 | ✅ |
+
+## B. EC2 GPU 실측 결과 (2026-06-23, us-east-1 g6.4xlarge / NVIDIA L4 24GB, CUDA 12.8, icicle v3.2.2)
+
+새 GPU 박스(DLAMI `ami-0c79e83a7bde89fea`)에서 v2 스택을 실측:
+
+- ✅ **`-tags icicle` 빌드+링크** — 재배선한 seam(`prove_icicle.go`)이 upstream
+  `accelerated/icicle/groth16` + icicle-gnark/v3 v3.2.2 와 컴파일·링크. 바이너리가
+  `libicicle_{device,field_bn254,curve_bn254,…}.so` 링크(로컬에서 불가했던 검증).
+- ✅ **GPU prove + verify** — `TestT1GPUProveSmoke`(production seam 경로: 표준
+  Setup→직렬화→`corehost.NewProvingKey`(icicle)+UnsafeReadFrom→`corehost.Prove`(GPU)
+  →Verify) PASS. `[INFO] ICICLE backend loaded`, "GPU proof verified".
+- ✅ **속도(CPU vs GPU, 동일 witness, `TestT1GPUProveScale`)**:
+
+  | 제약 | CPU prove | GPU prove | speedup |
+  |--:|--:|--:|--:|
+  | 511,865 | 1.73 s | 1.15 s | **1.51×** |
+  | 6,992,657 | 19.79 s | 6.15 s | **3.22×** |
+
+  → 스케일에 따라 이득 증가(R13 v1 기준 2.65×@4.4M L4 **재현·초과**). prove 의
+  MSM/NTT 만 GPU; Setup/witness-solve 는 CPU(동일).
+
+- ⚠️ **핵심 발견 — `build.sh -curve=all` 필요**(v1 fork 대비 차이): upstream v0.15
+  `accelerated/icicle/groth16` dispatcher 가 4커브(bn254 + bls12-377/381 + bw6-761)
+  서브패키지를 import → 각 cgo LDFLAGS 가 해당 네이티브 lib 링크 → bn254 만 빌드하면
+  `ld: cannot find -licicle_field_bls12_377 …` 링크 실패(엔진은 BN254 만 증명함에도).
+  `bootstrap-gpu.sh` 를 `-curve=all` 로 수정(빌드 ~4분→~15분).
 
 ### icicle 경로 코드리뷰 (CUDA 부재 → 컴파일 대신 v0.15 소스 대조)
 `core/host/prove_icicle.go` (`//go:build icicle`) 를 gnark v0.15 소스와 대조 검증:
@@ -184,6 +210,9 @@ aws ec2 stop-instances --region us-east-1 --instance-ids <id>
   `go get github.com/ingonyama-zk/icicle-gnark/v3@v3.2.2` 재실행.
 
 ## 7. 진행 로그
+- 2026-06-23 — part B: 새 EC2 L4 박스에서 v2 스택 실측. `-tags icicle` 빌드+링크 OK
+  (4커브 lib 필요 발견 → `-curve=all`), GPU prove+verify OK, speedup 512k=1.51× /
+  7.0M=3.22×(R13 재현·초과). gpu_smoke_test.go(correctness+scale) 추가. 박스 stop.
 - 2026-06-23 — 슬라이스 2~3: seam 재배선(`corehost.Prove`/`NewProvingKey`,
   4 runner + pkg/prover + go.mod icicle dep). CPU build/vet/test-short + t1 e2e +
   M6 tamper green. icicle 경로 v0.15 소스 대조 코드리뷰(§5). 런북(R13/bootstrap-gpu)
