@@ -46,18 +46,30 @@ bash scripts/smoke.sh profile/t4_reference/t4_reference.toml
 > 리허설 산출물(`.pk/.vk/.r1cs`)은 `.artifacts/`(gitignore)로 폐기 대상.
 > 본 문서의 fingerprint 표가 리허설 기록.
 
-## 3. 리허설 결과 (cap5 / shape 5_10)
+## 3. 리허설 결과 (cap5 / shape 5_10, 2026-06-23)
 
-| 모델 | 제약수 | .r1cs SHA-256 (회로 정체성, 결정적) | .pk | .vk | Setup |
-|---|--:|---|--:|--:|--:|
-| t1 | 245,358 | `891887d2…d8399216` | 45.7 MB | 536 B | ~28 s |
-| t2 | _(TBD)_ | _(TBD)_ | | | |
-| t3 | _(TBD)_ | _(TBD)_ | | | |
-| t4 | _(TBD)_ | _(TBD)_ | | | |
+**회로 정체성 = `.r1cs` SHA-256** (결정적; 새 sovereign 스택의 "무엇을 증명하는가" 앵커):
 
-- **r1cs 결정성 실증**: t1 keygen 2회 → 동일 r1cs `891887d2…`(회로 안정). vk 는
-  2회 상이(`fb266464…` vs `5981a616…`) = toxic-waste 비결정성 실증.
-- roundtrip: `smoke.sh`(전체 서비스, Docker/MySQL) — 결과 §3.1.
+| 모델 | .r1cs SHA-256 (회로 정체성) | r1cs / pk / vk | Setup | roundtrip |
+|---|---|--:|--:|:--:|
+| t1_simple_margin | `891887d2c5e6b8ec…cd8399216` | 25.4 / 43.6 MB / 536 B | ~28 s | ✅ |
+| t2_static_haircut_margin | `c90a47227f048258…9ec465b94` | 26.1 / 44.6 MB / 536 B | 19.8 s | ✅ |
+| t3_tiered_haircut_margin_1pool | `3adee6152b4a6c01…8c4223d4` | 27.7 / 56.0 MB / 536 B | 23.6 s | ✅ |
+| t4_tiered_haircut_margin_3pool | `a41629c03210a9e7…04a22c61` | 32.0 / 64.2 MB / 536 B | 26.2 s | ✅ |
+
+- **r1cs 결정성 실증**: t1 keygen 2회 → 동일 r1cs `891887d2…`(회로 안정/재현). vk 는
+  2회 상이(`fb266464…` vs `5981a616…`) = toxic-waste 비결정성 실증 → **production trust-root
+  은 MPC `.vk` 여야 함**(단일자 Setup 의 vk 는 폐기).
+- **roundtrip(전체 4모델 ✅)**: `smoke.sh`(keygen→witness→prover[groth16.Prove+Verify]→
+  verifier[batch chain check: "All proofs verify passed"]→userproof→verifier -user
+  ["verify pass"]), Docker/MySQL, cap5/5_10. 새 Poseidon2 해시 정체성으로 일관 동작.
+
+### 3.1 리허설이 잡은 결함 (full-smoke 의 가치)
+in-memory e2e(M2)는 통과했지만 **full smoke 가 2건의 해시 정체성 회귀를 검출**:
+1. `pkg/verifier.emptyAccountTreeRootHex` 원조값 stale → verifier **chain check** 실패
+   (`account tree root not match`). e2e 는 verifier 비즈니스로직 미실행 → smoke 만 검출.
+   Poseidon2 값 `195bfc9abc…` 로 수정.
+2. smoke 하네스 fresh-checkout 버그(config dir 부재) → `mkdir -p` 수정.
 
 ## 4. 해시 정체성 / 하드코딩 상수 체크리스트 (M2 연동)
 
@@ -80,9 +92,11 @@ bash scripts/smoke.sh profile/t4_reference/t4_reference.toml
 ## 6. 슬라이스 / 진행
 | # | 슬라이스 | 상태 |
 |---|---|---|
-| 1 | 플랜·runbook + t1 smoke de-risk | 진행 |
-| 2 | 4모델 keygen + r1cs/vk fingerprint manifest | ☐ |
-| 3 | 리포트 + HANDOFF/로드맵/메모리 | ☐ |
+| 1 | 플랜·runbook + t1 smoke de-risk + 해시상수/하네스 수정 | ✅ |
+| 2 | 4모델 재-setup + full roundtrip + r1cs 정체성 manifest | ✅ |
+| 3 | 리포트 + HANDOFF/로드맵/메모리 | 진행 |
 
-- 2026-06-23 — t1 keygen 동작(245,358 제약, Setup ~28s), r1cs 결정성 실증.
-  smoke 하네스 fresh-checkout 버그(config dir 부재) 수정(`scripts/smoke.sh` mkdir -p).
+- 2026-06-23 — **4모델 전부 재-setup + full smoke roundtrip green** (새 sovereign
+  스택 M1+M2+M3). r1cs 결정성 실증, vk 비결정성(MPC 필요) 실증. full smoke 가 검출한
+  2건(verifier empty-tree-root, 하네스 config dir) 수정. r1cs 정체성 manifest §3.
+  **잔여 = 프로덕션 MPC ceremony §5**(별도 거버넌스/인프라).

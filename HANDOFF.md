@@ -36,12 +36,14 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
   → M3  회로 산술 최적화: 비교 재정식화  🟢 브랜치 landed (`v2/m3-comparison-reformulation`)
         — ≤/strict</sentinel → rangecheck(차이). t4 −59.7% 실측(목표 57.3% 초과).
           soundness 테스트 + 4모델 e2e green. `docs/M3_REFORMULATION.md`. [(구) Poseidon2-GKR = 보류]
-  → M4  GPU 영구 통합 (upstream icicle v3.2.2)
-  → M5  ceremony 리허설 (4모델 재-setup)
+  → M5  ceremony 리허설  🟢 브랜치 landed (`v2/m5-ceremony-rehearsal`)
+        — 4모델 재-setup + full smoke roundtrip green (새 스택). r1cs 정체성 manifest.
+          프로덕션 MPC ceremony 는 별도(거버넌스/EC2). `docs/M5_CEREMONY.md`.
+  → M4  GPU 영구 통합 (upstream icicle v3.2.2)  ← 남은 R&D
   → M6  독자 audit
 ```
 
-## Current State (2026-06-23 — M1 + M3 + M2 브랜치 landed)
+## Current State (2026-06-23 — M1·M3·M2·M5 브랜치 landed)
 
 - **M0 de-risk 완료** (커밋 `16758c2` + roadmap 반영): spike A/B/C. 결론 —
   M3(Poseidon2-GKR) 보류, M2(BN254 Poseidon2) 유지, **비교 재정식화**(46-57%
@@ -72,9 +74,18 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
     회로 하드코딩 `EmptyAccountLeafNodeHash` 4모델 → Poseidon2 값(`22f50b93…`) 갱신
     (M5 ceremony 체크리스트 = 이 상수). 상세 문서 §3.1.
   - **검증**: build/vet/test-short(29) + host==circuit guard + 4모델 e2e green.
-- **다음 액션** = **M4**(GPU/icicle v3 통합) 또는 **M5**(4모델 재-ceremony, 새 Poseidon2
-  해시 정체성으로). 또는 M1/M3/M2 브랜치 사용자 리뷰 후 순차 merge(전부 main 미반영,
-  M2←M3←M1 누적). M1·M2·M3 는 M5 단일 재-ceremony 로 묶임.
+- **M5 ceremony 리허설 = 브랜치 `v2/m5-ceremony-rehearsal`(M2 위) 에 landed**
+  (커밋 슬라이스). 계획·runbook·manifest = `docs/M5_CEREMONY.md`.
+  - **4모델 전부 재-setup + full smoke roundtrip green** (`smoke.sh`: keygen→witness→
+    prover[groth16]→verifier[chain check]→userproof→verifier -user), Docker/MySQL, cap5/5_10.
+    새 sovereign 스택(M1+M2+M3)으로 일관 동작.
+  - **회로 정체성 manifest**(r1cs SHA-256, 결정적): t1 `891887d2…`/t2 `c90a4722…`/
+    t3 `3adee615…`/t4 `a41629c0…`. vk 는 toxic-waste 비결정 → **프로덕션 trust-root=MPC vk**.
+  - full smoke 가 검출·수정한 **2번째 해시정체성 상수**: `pkg/verifier.emptyAccountTreeRootHex`
+    → Poseidon2 `195bfc9abc…`(e2e 는 verifier chain check 미실행 → smoke 만 검출). +하네스 fix.
+  - **잔여 = 프로덕션 MPC ceremony**(다자 contribution, EC2 production shape, 공개 vk 배포) = 별도 거버넌스.
+- **다음 액션** = **M4**(GPU/icicle v3 통합; 마지막 R&D) 또는 **M6**(독자 audit).
+  또는 브랜치 stack(M1→M3→M2→M5) 사용자 리뷰 후 순차 merge(전부 main 미반영, 누적).
 - 측정 도구: `tools/hashshare`, `tools/cmpcost`(sovereign helper로 이전, 재현 가능).
 
 ## 가드레일 (PRODUCTION_ROADMAP.md §3)
