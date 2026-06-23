@@ -147,14 +147,21 @@ host·circuit 양쪽이 import.
 
 ## 6. 검증 (3중) — 구현됨
 
-1. **permutation cross-impl KAT** (`TestWidth16PermutationKAT`) — width-16 permutation
-   을 **두 독립 구현**(host gnark-crypto ↔ circuit gnark)이 동일 출력을 내는지 + frozen
-   회귀벡터(lane0) 대조. permutation 자체는 upstream(미수정)이며 그 표준-부합은 upstream
-   의 `TestExternalMatrix`(MDS 행렬을 ePrint 2023/323 와 대조)가 앵커. Compress(width-2)도
-   host==circuit(`TestEngineCompressHostMatchesCircuit`) + frozen KAT(`TestCompressKAT`).
-   > 솔직한 한계: 본 repo 환경에서 Horizen **Rust** 레퍼런스 실행은 불가 → width-16 의
-   > 절대-외부(non-Consensys) 벡터 대조는 **외부 audit 단계** 권고. 현 앵커 = cross-impl
-   > (gnark-crypto↔gnark, 독립 코드) + upstream paper-matrix test + frozen 회귀벡터.
+1. **permutation cross-impl KAT** — 3중 앵커:
+   - (in-repo) width-16 permutation 을 host gnark-crypto ↔ circuit gnark 두 독립 구현이
+     동일 출력 + frozen 회귀벡터(`TestWidth16PermutationKAT`). Compress(width-2)도
+     host==circuit(`TestEngineCompressHostMatchesCircuit`) + frozen KAT(`TestCompressKAT`).
+   - (paper) permutation 미수정 upstream; MDS 행렬은 upstream `TestExternalMatrix` 가
+     ePrint 2023/323 와 대조.
+   - **(절대-외부) HorizenLabs Rust 레퍼런스 cross-check 완료(2026-06-23)** — gnark 의
+     실제 상수를 Horizen 의 **독립 Rust permutation** 에 주입해 gnark-Go 출력과 대조:
+     **t=2(Compress)·t=3·t=16(sponge) 전 lane 일치**. 재현 절차/스크립트 = `tools/poseidon2xcheck/`.
+   > **provenance 발견(중요)**: Horizen BN256 레퍼런스는 **t=3 만** 정의(우리 width 2·16 없음);
+   > 게다가 gnark 은 라운드상수를 **자체 생성**(t=2,3=seed→Keccak; t≥4=audited 상수표)해
+   > Horizen 의 published 상수와 **t=3 에서도 다름**(gnark `2ba117ae…` ≠ Horizen `1d066a25…`).
+   > → "Horizen 벡터와 직접 일치"는 원천 불가. 의미 있는 검증 = **동일 상수 → 동일 알고리즘
+   > 출력**(위 cross-check, PASS). 즉 *permutation 알고리즘* 은 독립 Rust 레퍼런스로 앵커되고,
+   > *상수* 는 gnark-crypto 의 결정적·audited 파라미터(재현 가능)다.
 2. **SAFE 스펙 trace 벡터** (`TestSpongeMatchesSAFETrace`) — §5 구성을 prose 기준으로 **독립
    재구현**한 trace 가 production sponge 와 arity {1,4,5,13,14,15,16,28,29,50} 에서 일치.
    tag 단사성(`TestDeriveTagInjective`).
