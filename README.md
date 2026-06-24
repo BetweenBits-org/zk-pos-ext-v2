@@ -381,6 +381,26 @@ flowchart TB
 - **시장 우선순위는 T1부터** — 동남아 거래소 대부분이 T1. 진척과 시장이 역전.
   그래서 R4 이후 작업은 T1을 주력 제품으로 끌어올렸습니다.
 
+### 9.8 암호 정확성은 다중 독립 검증으로 앵커
+
+증명 시스템은 "한쪽 코드가 자기 자신과 일치" 로는 부족합니다. 엔진은 정확성을
+서로 독립적인 여러 앵커로 묶어 둡니다 (audit-trust).
+
+- **host == circuit** — 회로 안에서 재구성하는 해시·연산이, 호스트(witness 생성)가
+  계산한 값과 **byte-동일**함을 상시 테스트. 한쪽만 맞아선 통과 못 함.
+- **독립 외부 구현 cross-check** — 핵심 해시(BN254 Poseidon2)의 *순열 알고리즘* 을
+  **다른 팀의 독립 구현**으로 대조. gnark(Go)의 실제 파라미터를 HorizenLabs **Rust
+  레퍼런스**에 주입해 동일 출력을 확인 (Merkle 압축 width·sponge width 전부, 전 lane
+  일치). 상수는 gnark-crypto 의 결정적·감사된 파라미터이고, 알고리즘은 독립 Rust
+  코드로 앵커됨. 재현 스크립트 = `tools/poseidon2xcheck/`.
+- **soundness + 적대적 tamper** — 솔밴시 부등식은 패턴별 soundness 테스트로, batch
+  전체는 full-batch tamper 픽스처(단일 위조 한 건도 reject)로 검증.
+- **전부 재현 가능** — 외부 감사인이 우리 인프라 없이 그대로 돌려볼 수 있게 절차·
+  스크립트를 공개. 형식 외부 audit·MPC ceremony 는 이 위에 얹는 별도 거버넌스 단계.
+
+상세: `docs/M2R_POSEIDON2_ARITY.md`(해시 stack·검증 3중), `docs/M6_AUDIT.md`(soundness
+dossier·tamper), `tools/poseidon2xcheck/README.md`(외부 cross-check 절차·결과).
+
 ---
 
 ## 10. 걸어온 길 — 히스토리
@@ -396,11 +416,13 @@ flowchart LR
   S3["R8~R10<br/>profile descriptor +<br/>registry freeze +<br/>standard CSV 표준화"]
   S4["R11~R13<br/>1M 측정 +<br/>자립 모듈 추출 +<br/>GPU·multi-instance"]
   S5["MS · G20<br/>Merkle-sum 라인 +<br/>operator policy pin"]
+  S6["v2 sovereign fork · G21<br/>upstream gnark v0.15 +<br/>독자 Poseidon2 + 재정식화 +<br/>GPU 영구통합 + ceremony·audit"]
 
-  S0 --> S1 --> S2 --> S3 --> S4 --> S5
+  S0 --> S1 --> S2 --> S3 --> S4 --> S5 --> S6
 
   style S0 fill:#f3f4f6,stroke:#6b7280
-  style S5 fill:#1e40af,stroke:#1e40af,color:#fff
+  style S5 fill:#3730a3,stroke:#3730a3,color:#fff
+  style S6 fill:#1e40af,stroke:#1e40af,color:#fff
 ```
 
 주요 분기점:
@@ -433,6 +455,12 @@ flowchart LR
   메인 라인과 import 격리 (v0.1.1 → v0.1.2).
 - **G20 — operator policy pin** (§9.6) — `core/tierpolicy` canonical builder + 정책
   commitment, T2 haircut cap soundness 수정 (v0.2.0).
+- **v2 sovereign fork (G21, 2026-06)** — 빌린 신뢰에서 **독자 엔진**으로의 전환을
+  별도 라인으로 시작. M0 de-risk → **M1** upstream gnark v0.15 이전(fork·replace 제거)
+  → **M3** 비교 재정식화(−59.7%) → **M2/M2R** 독자 Poseidon2 stack(arity-적응) → **M5**
+  재-ceremony 리허설 → **M6** 독자 audit readiness → **M4** GPU 영구 통합(upstream icicle).
+  전부 브랜치 landed. 잔여 = 외부 audit 펌 + 프로덕션 MPC ceremony(거버넌스). 상세 §11 ·
+  `PRODUCTION_ROADMAP.md §3`.
 
 ---
 
@@ -447,21 +475,36 @@ flowchart LR
 | 자립 Go 모듈 추출 (`zk-pos-ext`) | ✅ 완료 (v0.1.0) |
 | 소스 무관 엔진 — IO·영속성·트리 전부 포트 주입 | ✅ 완료 (R12-E/F/G) |
 | multi-instance prover claim 원자성 | ✅ 완료 (R13-D) |
-| GPU 가속 (ICICLE) | ✅ 검증 (영구 통합 방식 미결) |
+| GPU 가속 (ICICLE) | ✅ landed + EC2 검증 (v2 M4 — upstream icicle 영구 통합) |
 | Merkle-sum proof-of-liabilities 라인 (Stage MS) | ✅ landed + e2e 검증 (v0.1.2) |
 | operator policy pin (`core/tierpolicy`) | ⏳ core·B-core landed, profile pin 배선 잔여 |
 | 운영 용량 계획 도구 (`tools/plan` + `pkg/estimate`) | ✅ 완료 |
 | 대규모 성능·메모리 측정 (R11-D, EC2) | ✅ 완료 + GPU 크로스오버 실측 |
 
+### v2 sovereign 라인 (엔진 주권화 · G21)
+
+빌린 신뢰(Binance lineage)에서 **독자 엔진**으로 전환하는 v2 작업. 전부 브랜치 landed
+(누적 stack, 미merge); 잔여는 거버넌스(외부 audit 펌 engagement + 프로덕션 MPC ceremony).
+
+| 마일스톤 | 무엇 | 상태 |
+|---|---|---|
+| M1 | bnb fork(gnark v0.10) → **upstream gnark v0.15 / gnark-crypto v0.20** (replace 제거) | ✅ landed |
+| M3 | 비교 재정식화(≤ → rangecheck-of-difference) — t4 제약 −59.7% | ✅ landed |
+| M2 | 원조 Poseidon → 독자 **Poseidon2** stack (host+circuit) | ✅ landed |
+| M2R | Poseidon2 arity-적응 (Merkle Compress + width-16 SAFE sponge) — rate-1 회귀 수정, t4 cap50/u8 −50% | ✅ landed |
+| M5 | 4모델 재-ceremony **리허설** + full smoke roundtrip | ✅ landed |
+| M6 | 독자 audit readiness (scope manifest·soundness dossier·tamper fixture) | ✅ landed |
+| M4 | **GPU 영구 통합** (upstream icicle v3.2.2, build-tag seam) — prover-phase 5.13×@7M | ✅ landed + EC2 검증 |
+
+상세: `PRODUCTION_ROADMAP.md §3`(G21 계획), `HANDOFF.md`(현재 시점), 각 `docs/M*.md`.
+
 ### 알려진 후속 작업
 
 - **G20 B-wire** — `profile.toml [risk_policy] commitment` additive 필드 + snapshot-load
   digest 대조 reject. 첫 operator-enforced 정책 고객 전에 close.
-- **T2 trusted setup 재실행** — T2 회로에 `haircut_bp ≤ 10000` cap을 추가(soundness
-  수정, add-only)했으므로 R1CS가 바뀜 → T2 키를 재생성하고 NbConstraints baseline을
-  재기록해야 함.
-- **GPU 영구 통합 방식** — gnark fork vendor vs fork-repo 결정 + 대규모 speedup
-  (T4-scale, L40S) 재현.
+- **v2 거버넌스(G21 잔여)** — 외부 audit 펌 engagement + **프로덕션 MPC ceremony**(다자
+  contribution, production shape, 공개 trust-root 배포). 단일자 setup·리허설은 M5 에서
+  완료. (구 "T2 trusted setup 재실행"·"GPU 영구 통합 방식 결정" 항목은 v2 M5/M4 로 소멸.)
 - **port 의 첫 non-local adapter** — Redis `WitnessQueue` / S3 `vfs.Opener` (엔진
   코드 변경 0, adapter + cmd wiring만).
 
@@ -483,51 +526,50 @@ flowchart LR
 | `PRODUCTION_ROADMAP_v1_FROZEN.md` | 1차 로드맵 이력 (frozen) — closed gate 결정 트레일 |
 | `HANDOFF.md` | 지금 무엇이 진행 중인지 (현재 시점 인수인계) |
 | `docs/BENCHMARK.md` | 성능·메모리·비용 견적 단일 진실원 |
-| `docs/R13_GPU_RUNBOOK.md` | GPU 측정 절차 |
+| `docs/R13_GPU_RUNBOOK.md` | GPU 측정 절차 (v1 R13) |
+| `docs/M2R_POSEIDON2_ARITY.md` | v2 해시 stack (Poseidon2 arity-적응)·검증 3중·외부 cross-check |
+| `docs/M4_GPU.md` | v2 GPU 영구 통합 (upstream icicle) 계획·EC2 절차 |
 | `tools/README.md` | 용량 계획·보정 도구 (엔진 밖 ops) |
 
 ---
 
-## 부록 A — Go 의존성으로 통합 (gnark fork replace 필수)
+## 부록 A — Go 의존성으로 통합
 
 zk-pos-ext 는 **자립 Go 모듈**입니다.
 
 - module path: `github.com/BetweenBits-org/zk-pos-ext`
 - 로컬 빌드/테스트: `go build ./... && go test -short ./...` (repo 루트)
 
-**다른 Go 모듈에서 import 할 때는, 자기 `go.mod` 에 아래 `replace` 2줄을
-반드시 추가해야 합니다.** (없으면 빌드 실패 또는 증명/검증이 깨짐.)
-
-```
-replace (
-    github.com/consensys/gnark        => github.com/bnb-chain/gnark        v0.10.1-0.20240910145009-4b5261061f04
-    github.com/consensys/gnark-crypto => github.com/bnb-chain/gnark-crypto v0.14.1-0.20240910145340-609ab3a7eb9b
-)
-```
-
-### 왜 필요한가
-
-- 엔진은 `consensys/gnark` 를 import 하지만 실제로는 **Binance fork**
-  (`bnb-chain/gnark`) 를 써야 합니다. trusted setup·증명이 이 fork 동작에
-  의존하므로, replace 가 빠지면 upstream gnark 가 당겨져 빌드 실패 또는
-  증명/검증이 깨집니다.
-- fork 의 go.mod 가 자기 module 을 `github.com/consensys/gnark` 로 선언
-  (drop-in 목적) 하므로 `bnb-chain/gnark` 경로로 **직접 import 는 불가** —
-  `replace` 가 유일한 연결 수단입니다.
-- Go 의 `replace` 는 **main module 에서만 유효 (비-전이)**. 그래서 위 2줄은
-  zk-pos-ext 를 **쓰는 쪽이 직접** 자기 go.mod 에 재선언해야 하며 상속되지
-  않습니다. (k8s·블록체인 fork 생태계의 관례적 패턴 — consumer 가 위 블록을
-  복붙하면 됩니다.)
-
-### 버전 핀
+**upstream gnark 를 직접 씁니다 — `replace` 디렉티브 불필요.** consumer 는 그냥
+import 하면 됩니다.
 
 ```
 require github.com/BetweenBits-org/zk-pos-ext v0.2.0
 ```
 
-pre-1.0 이므로 API(엔진 `Options` 등)는 breaking 변경될 수 있습니다. **gnark replace
-2줄은 버전과 무관하게 별도로 유지**해야 합니다 (위 참조). repo 가 private 이면
-consumer 쪽에 `GOPRIVATE=github.com/BetweenBits-org/*` + git 인증 설정이 필요합니다.
+> 이력: 초기에는 Binance fork(`bnb-chain/gnark v0.10`)를 `replace` 로 끌어 썼지만,
+> v2 sovereign 라인 **M1** 에서 **upstream `consensys/gnark v0.15.0` /
+> `gnark-crypto v0.20.1`** 로 이전하며 replace 2줄을 **제거**했습니다 (go directive
+> 1.25.7). 이제 fork 도, replace 도 없습니다 — 옛 `replace => bnb-chain/gnark` 블록을
+> 추가하면 오히려 빌드가 깨집니다.
+
+### GPU(icicle) 빌드
+
+GPU 가속(M4)은 build-tag 로 분리돼 있습니다. CPU 가 기본, GPU 는 `-tags icicle`:
+
+```
+go build -tags icicle ./...
+```
+
+icicle 의존(`ingonyama-zk/icicle-gnark/v3`)은 tag-gated indirect dep 입니다.
+⚠️ `go mod tidy` 를 tag 없이 돌리면 icicle dep 이 strip 되므로, GPU 빌드 전
+`go get` 으로 다시 당겨야 합니다.
+
+### 버전 핀
+
+pre-1.0 이므로 API(엔진 `Options` 등)는 breaking 변경될 수 있습니다. repo 가 private
+이면 consumer 쪽에 `GOPRIVATE=github.com/BetweenBits-org/*` + git 인증 설정이
+필요합니다.
 
 ---
 
@@ -547,7 +589,8 @@ go test -short ./...
 go run ./tools/plan -model t4_tiered_haircut_margin_3pool -users 1000000 -capacity 500
 ```
 
-고정된 암호 파라미터: Poseidon over BN254 · Sparse Merkle Tree depth 28
+고정된 암호 파라미터: **Poseidon2** over BN254 (M2/M2R — Merkle 2-to-1 = width-2
+Compress, 그 외 = width-16 SAFE sponge) · Sparse Merkle Tree depth 28
 (2^28 ≈ 268M accounts) · AssetCounts 500 · ValueScale 1e16
 (`PriceMultiplier × BalanceMultiplier`).
 
