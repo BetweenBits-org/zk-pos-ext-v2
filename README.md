@@ -9,7 +9,7 @@
 
 - 모듈: `github.com/BetweenBits-org/zk-pos-ext` (자립 Go 모듈, 자체 git 저장소)
 - 출발점: Binance OSS zk-PoR v2 를 표준화·일반화 (T4 회로의 upstream 출처)
-- 최신 릴리스 태그: `v0.2.0` (pre-1.0, API 변경 가능)
+- 최신 릴리스 태그: `v0.3.0` (v2 sovereign 라인 M1~M2R; pre-1.0, API 변경 가능)
 
 ---
 
@@ -455,7 +455,7 @@ flowchart LR
   메인 라인과 import 격리 (v0.1.1 → v0.1.2).
 - **G20 — operator policy pin** (§9.6) — `core/tierpolicy` canonical builder + 정책
   commitment, T2 haircut cap soundness 수정 (v0.2.0).
-- **v2 sovereign fork (G21, 2026-06)** — 빌린 신뢰에서 **독자 엔진**으로의 전환을
+- **v2 sovereign fork (G21, 2026-06 · v0.3.0)** — 빌린 신뢰에서 **독자 엔진**으로의 전환을
   별도 라인으로 시작. M0 de-risk → **M1** upstream gnark v0.15 이전(fork·replace 제거)
   → **M3** 비교 재정식화(−59.7%) → **M2/M2R** 독자 Poseidon2 stack(arity-적응) → **M5**
   재-ceremony 리허설 → **M6** 독자 audit readiness → **M4** GPU 영구 통합(upstream icicle).
@@ -544,8 +544,10 @@ zk-pos-ext 는 **자립 Go 모듈**입니다.
 import 하면 됩니다.
 
 ```
-require github.com/BetweenBits-org/zk-pos-ext v0.2.0
+require github.com/BetweenBits-org/zk-pos-ext v0.3.0
 ```
+
+> 주: `v0.3.0` 은 v2 sovereign 라인(M1~M2R)을 담은 첫 git 태그입니다.
 
 > 이력: 초기에는 Binance fork(`bnb-chain/gnark v0.10`)를 `replace` 로 끌어 썼지만,
 > v2 sovereign 라인 **M1** 에서 **upstream `consensys/gnark v0.15.0` /
