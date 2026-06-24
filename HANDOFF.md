@@ -53,9 +53,15 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
           (B) 그 외 전부 = 단일 width-16 SAFE sponge(c=2/r=14). permutation 미수정(upstream
           재사용). t4 cap50/u8 986,919→**492,411**(−50.1%, 원조 −4.6%); per-user 61.6k→31.0k.
           4모델 full smoke + r1cs manifest 갱신. `docs/M2R_POSEIDON2_ARITY.md`.
+  → M7 두-모드 trusted setup (MPC ceremony 도구)  🟢 브랜치 landed (`v2/m7-ceremony-tooling`, M2R 위)
+        — setup 모드 2종 지원: 단독(`pkg/keygen` groth16.Setup, 기존) + MPC(`pkg/ceremony`,
+          gnark mpcsetup Phase1+Phase2 in-process 다자 리허설). 동일 산출물 + provenance
+          sidecar(`core/setupmeta`, 3-mode, r1cs_sha=manifest 앵커). de-risk 게이트 green
+          (다자 키가 prove+verify·거짓거부). own-Phase1 느림→PoT 재사용은 다음 슬라이스.
+          분산 운영(실제 다자·공개 beacon·transcript)은 거버넌스. `docs/M7_CEREMONY_TOOLING.md`.
 ```
 
-## Current State (2026-06-23 — M1·M3·M2·M5·M6·M4·M2R 전부 landed; M4 EC2-검증; M2R 회귀수정)
+## Current State (2026-06-24 — M1·M3·M2·M5·M6·M4·M2R·M7 landed; M4 EC2-검증; M2R 회귀수정; M7 ceremony 도구)
 
 - **M0 de-risk 완료** (커밋 `16758c2` + roadmap 반영): spike A/B/C. 결론 —
   M3(Poseidon2-GKR) 보류, M2(BN254 Poseidon2) 유지, **비교 재정식화**(46-57%
@@ -127,8 +133,17 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
     `bootstrap-gpu.sh` `-curve=all` 필요(bn254-only 면 링크 실패). 박스 **stop**(종료 아님;
     key `zkpor-m4-gpu`/SG `sg-0fbe9968ad966b4a8`/instance `i-0072da3581fae86f1` 잔존 — 정리 시 삭제).
   - ⚠️ `go mod tidy`(tag 없이) 가 icicle dep strip → 재-`go get` 필요.
-- **G21 R&D 마일스톤 전부 landed**(M1·M2·M3·M5·M6·M4·M2R). 거버넌스 잔여 = 외부 audit 펌
-  engagement + 프로덕션 MPC ceremony. 브랜치 stack(M1→M3→M2→M5→M6→M4→M2R) 미merge·누적.
+- **G21 R&D 마일스톤 전부 landed**(M1·M2·M3·M5·M6·M4·M2R) + **M7 ceremony 도구**. 거버넌스
+  잔여 = 외부 audit 펌 engagement + 프로덕션 MPC ceremony(분산 운영) — M7 이 도구·de-risk 제공.
+  M1~M2R stack 은 main 에 머지·푸시(v0.3.0). M7 = 브랜치 `v2/m7-ceremony-tooling`(M2R/main 위, 미merge).
+
+### M7 두-모드 trusted setup (ceremony 도구) = landed
+setup 모드 2종 지원(사용자 결정): 단독(`pkg/keygen`) + MPC(`pkg/ceremony`). 동일 산출물
+(`.pk/.vk/.r1cs`) + **provenance sidecar**(`core/setupmeta`, `.setup.json`, mode=single/
+ceremony-rehearsal/ceremony, r1cs_sha=manifest 앵커). `cmd/ceremony` shim(keygen.NewCircuit
+포트 주입). de-risk 게이트 green(다자 리허설 키가 prove+verify·거짓거부). 현재=in-process
+리허설(M5 단독의 다자판); own-Phase1 실 shape 느림→**PoT 재사용**이 다음. 분산 운영(실제
+다자·공개 beacon·transcript·attestation)은 거버넌스. `docs/M7_CEREMONY_TOOLING.md`.
 
 ### ✅ M2-revision (Poseidon2 rate-1 회귀 수정) = landed (B-full)
 M4 part-B 에서 발견한 회귀(M2 가 Poseidon2 를 gnark 기본 width-2 rate-1 MD 로 깔아 입력당

@@ -150,6 +150,12 @@ M0 de-risk ✅ 완료 (결과 위)
          SAFE sponge(c=2/r=14). permutation 미수정(upstream 재사용). t4 cap50/u8 986,919→**492,411**
          (−50.1%, 원조 516,411 대비 −4.6% 하회); per-user 61.6k→31.0k. 3중 검증 + 4모델 full smoke
          green + r1cs manifest 갱신. → G21 R&D 마일스톤 전부 landed.
+  → M7 두-모드 trusted setup (MPC ceremony 도구)  🟢 landed (`v2/m7-ceremony-tooling`, M2R 위, `docs/M7_CEREMONY_TOOLING.md`)
+       — setup 모드 2종: 단독(`pkg/keygen`) + MPC(`pkg/ceremony`, gnark mpcsetup Phase1+Phase2
+         in-process 다자 리허설). 동일 산출물 + provenance sidecar(`core/setupmeta`, 3-mode,
+         r1cs_sha=manifest 앵커). `cmd/ceremony`(keygen.NewCircuit 포트 주입). de-risk 게이트
+         green. 프로덕션 MPC ceremony de-risk = 도구 측 준비; 분산 운영·공개 beacon·참여자
+         구성은 거버넌스. own-Phase1 느림→PoT 재사용 다음 슬라이스.
 ```
 
 ### v0.15 이전 = 필연 (COGS 무관) + 번들링
