@@ -47,6 +47,7 @@ import (
 	"time"
 
 	"github.com/BetweenBits-org/zk-pos-ext/core/io/vfs"
+	"github.com/BetweenBits-org/zk-pos-ext/core/setupmeta"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	"github.com/BetweenBits-org/zk-pos-ext/profile/declarative"
 
@@ -165,10 +166,22 @@ func keygenShape(model corespec.SolvencyModelID, s corespec.BatchShape, assetCap
 	if err := writeTo(keys, stem, ".vk", func(w io.Writer) (int64, error) { return vk.WriteTo(w) }); err != nil {
 		return err
 	}
-	if err := writeTo(keys, stem, ".r1cs", func(w io.Writer) (int64, error) { return cs.WriteTo(w) }); err != nil {
+	// .r1cs is streamed through a SHA-256 tee so the provenance sidecar pins the
+	// circuit-identity hash (= the M5/M2R manifest hash).
+	r1csSHA, err := setupmeta.WriteHashed(keys, stem, ".r1cs", func(w io.Writer) (int64, error) { return cs.WriteTo(w) })
+	if err != nil {
 		return err
 	}
-	return nil
+	// Provenance sidecar: mode "single" — both setup modes emit one so the
+	// trust model behind a given .vk is always explicit (pkg/ceremony emits
+	// "ceremony-rehearsal"/"ceremony").
+	return setupmeta.WriteSidecar(keys, stem, setupmeta.Provenance{
+		Mode:       setupmeta.ModeSingle,
+		Model:      string(model),
+		Stem:       stem,
+		R1CSSHA256: r1csSHA,
+		Note:       "single-process groth16.Setup — trust = the operator discarded the toxic waste; not a multi-party ceremony.",
+	})
 }
 
 // writeTo creates the stem+ext key stream through the sink and invokes
