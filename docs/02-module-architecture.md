@@ -252,6 +252,13 @@ tests, doc.go) + customer.toml 만 남음. 신규 customer 추가 비용 = toml
 동적 로딩은 채택 안 함 (버전 깨짐 risk). 새 module / 새 connector 추가
 = engine PR + 빌드.
 
+> **M8 (설계중, `docs/M8_ALPHA_EXTENSIBILITY.md` / G22)**: 이 "engine PR
+> + 빌드" 가정을 **모듈 거주지** 측면에서 versioned 확장 — alpha 모듈이
+> 별도 repo 에 살고 **엔진을 버전-고정 의존성**으로 끌어와 distribution
+> repo 에서 컴파일-인. *동적 로딩 거부 lock 은 유지*(여전히 빌드타임).
+> last-mile 배선(`NewConstraintModule`→`SetConstraintModule`)·`ComposeModules`·
+> SDK 표면 freeze 가 M8 슬라이스. 본 lock 의 실제 갱신은 M8 landing 시(§9).
+
 R8 의 G17 (registry pattern v1 freeze) 가 ID prefix 형식 (`<category>.<id>_v<v>`)
 + 등록 누락 = service-startup panic policy 까지 명시 lock.
 
@@ -578,6 +585,10 @@ G16 content (process detail) 는 첫 multi-module customer 등장 시
 PRODUCTION_ROADMAP 의 해당 stage 에서 채워진다. 이 문서는 process
 **existence** 와 **방향** 만 lock.
 
+> **M8 (설계중, G22)**: §2.3 의 `ComposeModules`(Composite, sort+join
+> ID, sorted emit) 구현 = M8 슬라이스 **S2**. 위 invariant 호환성 검토
+> 의무를 합성-등록 게이트로 구체화. 상세 `docs/M8_ALPHA_EXTENSIBILITY.md §4`.
+
 # 8. 이 문서에서 lock 되지 않은 것
 
 다음은 의도적으로 미정:
@@ -593,6 +604,13 @@ PRODUCTION_ROADMAP 의 해당 stage 에서 채워진다. 이 문서는 process
 
 이들은 명시적으로 후속 결정 항목이며, 이 문서가 mature 해질 때 (V1
 중반 이후) 추가될 수 있다.
+
+> **M8 (설계중, G22 / `docs/M8_ALPHA_EXTENSIBILITY.md`)** 가 위 중 일부를
+> 닫는다: **ConstraintContext surface**(G3 = M8 S3, SDK 표면 freeze),
+> **composition ceremony amortization**(M8 §6 — M7 도구 재사용, 단 *어느
+> 조합 사전계산*은 여전히 운영/거버넌스로 잔존), **G16 process 구체
+> 절차**(M8 S2/§4). 미lock 으로 남는 것: 조합 사전계산 전략, 외부 audit
+> 의 alpha 회로 취급.
 
 # 9. 이 문서 변경 시
 

@@ -156,6 +156,14 @@ M0 de-risk ✅ 완료 (결과 위)
          r1cs_sha=manifest 앵커). `cmd/ceremony`(keygen.NewCircuit 포트 주입). de-risk 게이트
          green. 프로덕션 MPC ceremony de-risk = 도구 측 준비; 분산 운영·공개 beacon·참여자
          구성은 거버넌스. own-Phase1 느림→PoT 재사용 다음 슬라이스.
+  → M8 알파 확장성: 외부 모듈 SDK + 합성 배선  🟡 설계 (doc-first; 코드 미착수, `docs/M8_ALPHA_EXTENSIBILITY.md`)
+       — 주권(G21·COGS)과 직교한 **확장성** 축. 운영자가 base 회로(t1~t4) 무수정으로
+         customer/regulator 추가 제약(alpha)을 **외부 repo 에서 작성·합성·주입**. 슬라이스:
+         S1 last-mile 배선(`NewConstraintModule`→`SetConstraintModule`, 키스톤; 등록 모듈이
+         실제 회로에 붙게)·S2 `ComposeModules`(Composite, sort+join ID = G16)·S3 SDK 표면
+         freeze(=G3)·S4 외부 repo distribution(R12-E 재사용, blank-import seam, §6.2 확장)·
+         S5 ceremony 매트릭스(M7 재사용). **동적 로딩(.so) 영구 거부**(§6.2 lock 유지) —
+         확장은 *모듈 거주지*(in-repo→외부-repo)뿐. 게이트 G22 신설(G3·G16 하위 closure).
 ```
 
 ### v0.15 이전 = 필연 (COGS 무관) + 번들링
@@ -198,6 +206,7 @@ v2 로드맵 자체가 **출시 전 세일즈 차별화** — "독자 audit 엔�
 | D13 | **M4 GPU 통합 = 브랜치 landed + EC2 검증** (M6 위). M1 upstream 이전이 GPU 경로를 바꿈: deprecated `backend.WithIcicleAcceleration()`(v0.15 런타임 에러) → 별도 백엔드 `backend/accelerated/icicle/groth16`(독자 Prove + device-pointer pk). seam = `core/host/prove_{cpu,icicle}.go` 의 `NewProvingKey`+`Prove`(ProverOptions 제거); icicle pk 가 표준 pk 임베드 → `.pk`·trusted-setup 불변. **R13 fork-벤더 미결정은 upstream 네이티브 icicle 채택으로 소멸**. **EC2 L4(g6.4xlarge) 실측**: `-tags icicle` 빌드+링크 OK, GPU prove+verify OK, **prover-phase(warm) 5.13×@7M = R13 5.18×@4.4M 동일**(가속 보존; overall 3.41×, witness-solve 희석). **발견**: upstream dispatcher 가 4커브 import → `bootstrap-gpu.sh -curve=all` 필요(bn254-only 면 링크 실패). | `docs/M4_GPU.md`; `v2/m4-gpu-icicle` |
 | D14 | **M2R Poseidon2 arity-적응 = 브랜치 landed** (M4 위). M2 rate-1 MD 회귀(입력당 perm 1회 → 해시 ~2배, M3 이득 상쇄) 수정 = **B-full**: (A) Merkle 2-to-1 = upstream `Compress`; (B) 그 외 = 단일 width-16 SAFE sponge(c=2/r=14, 컴파일타임 단사 tag). permutation 미수정(upstream 재사용); 공개 API 무변경. **회수**: t4 cap50/u8 986,919(M2)→**492,411**(−50.1%, 원조 −4.6% 하회); per-user 61.6k→31.0k. 3중 검증(perm cross-impl KAT + SAFE trace + host==circuit) + t1 e2e prove + M6 tamper + **4모델 full smoke** green. 해시상수 갱신(`EmptyAccountLeafNodeHash`×4, `emptyAccountTreeRootHex`), r1cs manifest 갱신(M5 supersede). 외부 audit: sponge/Compress 모드 = SAFE/Poseidon2 레퍼런스 + Horizen Rust perm cross-check 권고. | `docs/M2R_POSEIDON2_ARITY.md`; `v2/m2r-poseidon2-arity` 5슬라이스 |
 | D12 | **M6 독자 audit(readiness) = 브랜치 landed** (M5 위). audit scope manifest + soundness dossier(M2/M3 증거 통합) + **full-batch tamper fixture**(M3 §6 잔여 닫음): t1(P1 격리+debt==equity 경계 accept/P2/commitment/root) + t3(P3 sentinel CollateralIndex 위조/haircut-≤). host `buildBatch` 정직 재계산 → 단일 tamper 격리. 재정식화 3패턴(P1·P2·P3)+2바인딩 적대적 reject 실증. **외부 audit 펌 engagement + 프로덕션 MPC ceremony = 거버넌스(별도)**; per-model t2/t4 fixture = 외부 audit 하네스(패턴은 공유 helper 등가 커버). M4(GPU)는 회로 불변 → audit 독립. | `docs/M6_AUDIT.md`; `v2/m6-audit` 3슬라이스 |
+| D15 | **M8 알파 확장성 = 신규 마일스톤 채택** (2026-06-24, 설계 doc-first). 주권(G21)과 직교한 확장성 축. 외부 repo alpha 모듈(코어=버전고정 의존성, 빌드타깃=distribution repo) + `ComposeModules`(G16) + last-mile 배선(`NewConstraintModule`→`SetConstraintModule`; 현재 모듈 string 은 키 이름까지만 흐름) + SDK 표면 freeze(G3). **신규 게이트 G22** 가 G3·G16 을 하위로 닫음. §6.2 의 "engine PR+빌드" 가정을 **versioned 확장**(in-repo→외부-repo) — *동적 로딩(.so) 거부 lock 은 유지*. 사용자 결정: (1) 신규 마일스톤 (2) 설계 doc 우선 (3) 이번 턴 문서작업만. 코드 미착수, 브랜치 `v2/m8-alpha-extensibility` 미생성. | `docs/M8_ALPHA_EXTENSIBILITY.md` |
 
 ## 5. Gate Register (go-forward)
 
@@ -206,18 +215,20 @@ forward-relevant open gate만.
 
 | Gate | Track | Status | 결정 / 잔여 |
 |---|---|---|---|
-| **G3** ConstraintModule 공개 API freeze | v1/v2 | deferred | 첫 비-noop module 등장 시 surface 확정. |
+| **G3** ConstraintModule 공개 API freeze | v1/v2 | deferred → **M8(설계)** | 첫 비-noop module 등장 시 surface 확정. **M8 S3** 가 SDK 표면(interface+ctx+Register) freeze 로 닫음 (`docs/M8_ALPHA_EXTENSIBILITY.md §3`). |
 | **G14** 사용자-facing verification 분배 | v1 | deferred | self-inclusion verifier. 첫 customer SLA pull. |
-| **G16** Module composition compatibility | v1/v2 | deferred | 첫 multi-module composition 시 process 확정. |
+| **G16** Module composition compatibility | v1/v2 | deferred → **M8(설계)** | 첫 multi-module composition 시 process 확정. **M8 S2** 가 `ComposeModules`(Composite, sort+join ID) 구현 + process 구체화 (`docs/M8 §4`). |
 | **G20** RiskPolicy operator pin (B-wire) | **v1** | deferred (pull) | B-core landed. 잔여 = profile.toml `[risk_policy] commitment` 필드 + snapshot-load reject. **(구) item 'T2 setup 재실행'은 D3로 소멸.** 첫 operator-enforced 정책 고객 전 close. |
 | **G15** Prove-path GPU 가속 | → v2 | **superseded by G21** | GPU 영구 통합이 v2 재플랫폼에 흡수(§3 M4). |
 | **G21** **Engine Sovereignty Pivot (v2)** | **v2** | **open (M1·M3·M2·M5·M6·M4·M2R R&D 전부 landed; 남은=외부 audit 펌 + 프로덕션 MPC ceremony 거버넌스 + cutover)** | upstream gnark v0.15 + 독자 Poseidon2(BN254 ready) + GPU + 독자 audit. **M2R Poseidon2 arity-적응 landed(2026-06-23)**: M2 rate-1 MD 회귀 수정(B-full = Merkle Compress + 단일 width-16 SAFE sponge), permutation upstream 재사용, t4 cap50/u8 986,919→492,411(−50.1%, 원조 −4.6% 하회), 4모델 full smoke green(`docs/M2R_POSEIDON2_ARITY.md`). **M4 GPU 통합 landed + EC2 검증(2026-06-23)**: deprecated WithIcicleAcceleration → upstream v0.15 accelerated/icicle 별도 백엔드 재배선(NewProvingKey+Prove seam, pk 임베드→.pk 불변, R13 fork-벤더 소멸). EC2 L4 실측: -tags icicle 빌드+GPU prove+verify OK, **prover-phase(warm) 5.13×@7M = R13 5.18×@4.4M 동일**(가속 보존), overall 3.41×, `-curve=all` 필요(`docs/M4_GPU.md`). **M6 독자 audit(readiness) landed(2026-06-23)**: audit scope manifest + soundness dossier + full-batch tamper fixture(t1 P1격리+경계/P2/binding, t3 P3 sentinel/haircut-≤; M3 §6 잔여 닫음). 외부 audit 펌 engagement + 프로덕션 MPC ceremony = 거버넌스(별도)(`docs/M6_AUDIT.md`). **M5 ceremony 리허설 landed(2026-06-23)**: 4모델 재-setup+full smoke roundtrip green, r1cs 회로정체성 manifest, 프로덕션 MPC ceremony 는 별도(`docs/M5_CEREMONY.md`). **M2 브랜치 landed(2026-06-23)**: 원조 Poseidon → upstream Poseidon2(host+circuit), 해시 정체성 변경(→M5), host==circuit 실증, 4모델 e2e green (`docs/M2_POSEIDON2.md`). **M1 브랜치 landed(2026-06-22)**: upstream gnark v0.15.0/gnark-crypto v0.20.1 이전 완료, 원조 Poseidon vendor(해시 정체성 보존), `*NOp`→sovereign helper, build/vet/test+4모델 e2e green (`docs/M1_MIGRATION_PLAN.md`). **M3 브랜치 landed(2026-06-22)**: 비교 재정식화 t4 −59.7%(목표 57.3% 초과), soundness 테스트+4모델 e2e green (`docs/M3_REFORMULATION.md`). **M0 de-risk(2026-06-22)**: Poseidon2-GKR(M3) **보류**(상한 ≤15%, 고정비 1-10M 상쇄, BN254 미성숙) → **비교 재정식화**(~46-57% 실측, 패턴 soundness 실증)로 COGS 레버 교체. 분해 불가(Poseidon 갭) 유지. cutover = `min(보안부채, prove-COGS deal-block)`. 상세 `docs/M0_DERISK_REPORT.md`. |
+| **G22** **Alpha Extensibility / External Module Distribution (v2)** | **v2** | **open (설계; M8 doc-first)** | 운영자가 base 회로 무수정으로 alpha 모듈을 **외부 repo 에서 작성·합성·주입**. M8 슬라이스 S1(last-mile 배선, 키스톤)·S2(`ComposeModules`)·S3(SDK 표면=G3)·S4(외부 distribution, §6.2 확장)·S5(ceremony 매트릭스). **동적 로딩(.so) 거부 lock(§6.2) 유지** — 확장은 모듈 거주지(in-repo→외부-repo)뿐. **G3·G16 을 하위로 closure**. 단일 소유(BetweenBits=회로·키 관리) → 외부 repo = 신뢰격리 아닌 frozen-코어 byte-stability/릴리스 분리. 설계 lock 후보 `docs/M8_ALPHA_EXTENSIBILITY.md`. 코드 미착수. |
 
 ### Gate → Track
 ```text
-G3, G16  --> 첫 module / composition 등장 시 (v1·v2 공통)
+G3, G16  --> M8(v2, 설계) 가 하위 closure (ConstraintModule API + composition)
 G14      --> 첫 customer SLA (v1 Track 1)
 G20      --> 첫 operator-enforced 정책 고객 (v1 Track 1, B-wire 2-items)
 G15      --> superseded → G21 (v2)
 G21      --> v2 분리 fork. R&D 지금 시작, cutover 트리거-게이트.
+G22      --> v2 알파 확장성(M8). 설계 doc-first, 코드 슬라이스 S1~S4.
 ```
