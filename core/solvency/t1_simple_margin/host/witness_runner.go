@@ -3,6 +3,7 @@ package host
 import (
 	"context"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -10,6 +11,7 @@ import (
 
 	corehost "github.com/BetweenBits-org/zk-pos-ext/core/host"
 	"github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
+	"github.com/BetweenBits-org/zk-pos-ext/core/snapshot/alphasidecar"
 	t1spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/spec"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	bsmt "github.com/bnb-chain/zkbnb-smt"
@@ -26,6 +28,11 @@ type WitnessRunnerConfig struct {
 	ShapeProvider   corespec.BatchShapeProvider
 	AssetCountTiers []int
 	DumpFinalCex    string
+
+	// AlphaPlan is the resolved alpha-layer projection (M8 S3b-2b). Nil on
+	// the no-extension path; when set, each batch's own inputs are projected
+	// from the sidecar into BatchCreateUserWitness.Alpha.
+	AlphaPlan *alphasidecar.Plan
 }
 
 // RunWitness — see t4_tiered_haircut_margin_3pool/host.RunWitness
@@ -59,7 +66,7 @@ func RunWitness(cfg WitnessRunnerConfig) error {
 
 	if err := runBatches(
 		accountsByTier, cexAssets, cfg.AccountTree, cfg.WitnessStore,
-		cfg.AssetCountTiers, cfg.ShapeProvider, totalAccounts,
+		cfg.AssetCountTiers, cfg.ShapeProvider, totalAccounts, cfg.AlphaPlan,
 	); err != nil {
 		return err
 	}
@@ -103,6 +110,7 @@ func runBatches(
 	assetCountTiers []int,
 	shapeProvider corespec.BatchShapeProvider,
 	totalAccounts int,
+	alphaPlan *alphasidecar.Plan,
 ) error {
 	tiers := make([]int, 0, len(accountsByTier))
 	for k := range accountsByTier {
@@ -127,7 +135,7 @@ func runBatches(
 
 		for b := range batches {
 			batch := accounts[b*usersPerBatch : (b+1)*usersPerBatch]
-			wit, err := buildBatch(batch, cexAssets, accountTree, assetCountTiers)
+			wit, err := buildBatch(batch, cexAssets, accountTree, assetCountTiers, alphaPlan)
 			if err != nil {
 				return fmt.Errorf("batch %d: %w", height, err)
 			}
@@ -157,6 +165,7 @@ func buildBatch(
 	cexAssets []t1spec.CexAssetInfo,
 	accountTree bsmt.SparseMerkleTree,
 	assetCountTiers []int,
+	alphaPlan *alphasidecar.Plan,
 ) (*t1spec.BatchCreateUserWitness, error) {
 	wit := &t1spec.BatchCreateUserWitness{
 		BeforeAccountTreeRoot: accountTree.Root(),
@@ -206,6 +215,20 @@ func buildBatch(
 		wit.BeforeCEXAssetsCommitment,
 		wit.AfterCEXAssetsCommitment,
 	)
+
+	// Alpha-layer projection (M8 S3b-2b): resolve this batch's module own
+	// inputs from the sidecar. account-scope subjects are the batch's
+	// account ids (hex), asset-scope subjects are slots 0..capacity-1. A
+	// nil plan / empty shape yields empty Values (no-extension path).
+	accountIDs := make([]string, len(batch))
+	for i := range batch {
+		accountIDs[i] = hex.EncodeToString(batch[i].AccountID)
+	}
+	alphaVals, err := alphaPlan.Project(accountIDs, len(cexAssets))
+	if err != nil {
+		return nil, fmt.Errorf("alpha projection: %w", err)
+	}
+	wit.Alpha = alphaVals
 	return wit, nil
 }
 

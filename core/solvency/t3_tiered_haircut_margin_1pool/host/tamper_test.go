@@ -119,7 +119,7 @@ func buildT3CircuitWitness(
 	cexCopy := make([]t3spec.CexAssetInfo, len(cexAssets))
 	copy(cexCopy, cexAssets)
 
-	wit, err := buildBatch(accounts, cexCopy, accountTree, tiers)
+	wit, err := buildBatch(accounts, cexCopy, accountTree, tiers, nil)
 	if err != nil {
 		t.Fatalf("buildBatch: %v", err)
 	}

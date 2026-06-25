@@ -5,6 +5,7 @@ import (
 	"math/big"
 	"testing"
 
+	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
 	t1host "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/host"
 	t1spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/spec"
 	"github.com/consensys/gnark-crypto/ecc/bn254/fr"
@@ -40,6 +41,13 @@ func TestEncodeDecodeBatchWitness_RoundTrip(t *testing.T) {
 				AccountIDHash: bytesPattern(0x20, 32),
 			},
 		},
+		// Alpha-layer projected values (M8 S3b-2b) must survive the gob
+		// wire: *big.Int across every scope, asserted dense below.
+		Alpha: alpha.Values{
+			Public:   []*big.Int{big.NewInt(1000)},
+			PerUser:  [][]*big.Int{{big.NewInt(50)}},
+			PerAsset: [][]*big.Int{{big.NewInt(9), big.NewInt(1)}},
+		},
 	}
 
 	encoded, err := t1host.EncodeBatchWitness(src)
@@ -72,6 +80,20 @@ func TestEncodeDecodeBatchWitness_RoundTrip(t *testing.T) {
 	}
 	if dst.CreateUserOps[0].Assets[3].Index != 3 || dst.CreateUserOps[0].Assets[3].Equity != 0 {
 		t.Fatalf("padding Assets[3] = %+v, want index=3 zero equity", dst.CreateUserOps[0].Assets[3])
+	}
+
+	// Alpha values survive the gob wire intact across every scope.
+	if dst.Alpha.IsEmpty() {
+		t.Fatalf("Alpha empty after round-trip; want populated")
+	}
+	if len(dst.Alpha.Public) != 1 || dst.Alpha.Public[0].Int64() != 1000 {
+		t.Fatalf("Alpha.Public = %v, want [1000]", dst.Alpha.Public)
+	}
+	if len(dst.Alpha.PerUser) != 1 || dst.Alpha.PerUser[0][0].Int64() != 50 {
+		t.Fatalf("Alpha.PerUser = %v, want [[50]]", dst.Alpha.PerUser)
+	}
+	if len(dst.Alpha.PerAsset) != 1 || dst.Alpha.PerAsset[0][0].Int64() != 9 || dst.Alpha.PerAsset[0][1].Int64() != 1 {
+		t.Fatalf("Alpha.PerAsset = %v, want [[9 1]]", dst.Alpha.PerAsset)
 	}
 }
 

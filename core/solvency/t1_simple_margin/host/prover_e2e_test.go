@@ -109,7 +109,7 @@ func TestT1ProverEndToEnd(t *testing.T) {
 	// 5. buildBatch — the same internal helper RunWitness uses for each
 	//    real batch (skipping the DB store).
 	_ = context.Background() // future helpers may need ctx
-	witness, err := buildBatch(accounts, cexAssetsForBatch, accountTree, assetCountTiers)
+	witness, err := buildBatch(accounts, cexAssetsForBatch, accountTree, assetCountTiers, nil)
 	if err != nil {
 		t.Fatalf("buildBatch: %v", err)
 	}

@@ -387,5 +387,10 @@ func SetBatchCreateUserCircuitWitness(
 			w.CreateUserOps[i].AccountProof[j] = batchWitness.CreateUserOps[i].AccountProof[j]
 		}
 	}
+
+	// Alpha-layer module own-inputs (M8 S3b-2b): lift the witness builder's
+	// projected *big.Int values into the circuit AlphaInputs assignment.
+	// Empty on the no-extension path → zero AlphaInputs, identity unchanged.
+	w.Alpha = batchWitness.Alpha.Assign()
 	return w, nil
 }

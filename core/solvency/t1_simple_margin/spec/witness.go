@@ -1,6 +1,9 @@
 package spec
 
-import corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
+import (
+	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
+	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
+)
 
 // CreateUserOperation is the witness-side per-user batch entry for the
 // t1_simple_margin model. AccountID is the raw account-id bytes;
@@ -32,6 +35,13 @@ type BatchCreateUserWitness struct {
 
 	BeforeCexAssets []CexAssetInfo
 	CreateUserOps   []CreateUserOperation
+
+	// Alpha carries the alpha-layer module's projected own inputs (M8
+	// S3b-2b), populated by the witness builder from the alpha sidecar.
+	// Empty (zero value) on the no-extension path — the prover then
+	// assigns a zero AlphaInputs and circuit identity is unchanged. gob
+	// round-trips the *big.Int values into the prover process.
+	Alpha alpha.Values
 }
 
 // IsAccountAssetEmpty reports whether the per-user, per-asset record

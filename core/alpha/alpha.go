@@ -19,6 +19,8 @@
 package alpha
 
 import (
+	"math/big"
+
 	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	"github.com/consensys/gnark/frontend"
@@ -80,6 +82,87 @@ func MakeInputs(shape AlphaShape, nbUsers, nbAssets int) AlphaInputs {
 		in.PerAsset = make([][]corecircuit.Variable, nbAssets)
 		for j := range in.PerAsset {
 			in.PerAsset[j] = make([]corecircuit.Variable, shape.PerAsset)
+		}
+	}
+	return in
+}
+
+// Values is the host-side, gob-serializable form of a module's projected
+// AlphaInputs — concrete *big.Int instead of the circuit's
+// frontend.Variable (an interface gob cannot encode). The alpha sidecar
+// projection (core/snapshot/alphasidecar.Project) produces it, the witness
+// builder carries it in BatchCreateUserWitness, and the prover turns it
+// back into a circuit AlphaInputs assignment via Assign().
+//
+// Field shape mirrors AlphaInputs (Public ∥ PerUser ∥ PerAsset) so the
+// projection, the keygen circuit template, and the prover assignment share
+// one layout. Empty (all nil) on the no-extension path → IsEmpty reports
+// it and Assign yields a zero AlphaInputs, so circuit identity is unchanged.
+type Values struct {
+	Public   []*big.Int
+	PerUser  [][]*big.Int
+	PerAsset [][]*big.Int
+}
+
+// MakeValues allocates a Values of the given shape at the given batch
+// dimensions, with nil *big.Int entries the projection fills. The host-side
+// analogue of MakeInputs so projected values and the circuit template are
+// sized by one rule; zero-sized dimensions stay nil (no-extension shape).
+func MakeValues(shape AlphaShape, nbUsers, nbAssets int) Values {
+	var v Values
+	if shape.NbPublic > 0 {
+		v.Public = make([]*big.Int, shape.NbPublic)
+	}
+	if shape.PerUser > 0 {
+		v.PerUser = make([][]*big.Int, nbUsers)
+		for i := range v.PerUser {
+			v.PerUser[i] = make([]*big.Int, shape.PerUser)
+		}
+	}
+	if shape.PerAsset > 0 {
+		v.PerAsset = make([][]*big.Int, nbAssets)
+		for j := range v.PerAsset {
+			v.PerAsset[j] = make([]*big.Int, shape.PerAsset)
+		}
+	}
+	return v
+}
+
+// IsEmpty reports the no-extension/no-module case: no projected values in
+// any scope. The witness builder leaves Values empty when the deployment
+// names no module, and the prover then assigns a zero AlphaInputs.
+func (v Values) IsEmpty() bool {
+	return len(v.Public) == 0 && len(v.PerUser) == 0 && len(v.PerAsset) == 0
+}
+
+// Assign builds the circuit-witness AlphaInputs from the projected values,
+// lifting each *big.Int into a frontend.Variable. Empty Values → zero
+// AlphaInputs (nil slices), matching MakeInputs' no-extension shape so the
+// assignment lines up with the keygen template.
+func (v Values) Assign() AlphaInputs {
+	var in AlphaInputs
+	if len(v.Public) > 0 {
+		in.Public = make([]corecircuit.Variable, len(v.Public))
+		for i, x := range v.Public {
+			in.Public[i] = x
+		}
+	}
+	if len(v.PerUser) > 0 {
+		in.PerUser = make([][]corecircuit.Variable, len(v.PerUser))
+		for i, row := range v.PerUser {
+			in.PerUser[i] = make([]corecircuit.Variable, len(row))
+			for j, x := range row {
+				in.PerUser[i][j] = x
+			}
+		}
+	}
+	if len(v.PerAsset) > 0 {
+		in.PerAsset = make([][]corecircuit.Variable, len(v.PerAsset))
+		for i, row := range v.PerAsset {
+			in.PerAsset[i] = make([]corecircuit.Variable, len(row))
+			for j, x := range row {
+				in.PerAsset[i][j] = x
+			}
 		}
 	}
 	return in

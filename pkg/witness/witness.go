@@ -46,9 +46,12 @@ package witness
 import (
 	"context"
 	"fmt"
+	"io"
 
 	corehost "github.com/BetweenBits-org/zk-pos-ext/core/host"
 	"github.com/BetweenBits-org/zk-pos-ext/core/io/vfs"
+	"github.com/BetweenBits-org/zk-pos-ext/core/snapshot/alphasidecar"
+	"github.com/BetweenBits-org/zk-pos-ext/core/snapshot/schema"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	"github.com/BetweenBits-org/zk-pos-ext/profile/declarative"
 	bsmt "github.com/bnb-chain/zkbnb-smt"
@@ -151,6 +154,20 @@ func Run(ctx context.Context, opts Options) error {
 
 	accountTree := opts.AccountTree
 
+	// Alpha-layer sidecar (M8 S3b-2b): when the profile names a constraint
+	// module, parse its own-input values from the snapshot's alpha sidecar
+	// so the model runner can project them into each batch witness. Absent
+	// files → nil sidecar (a module that reads only base witness needs none;
+	// one that carries own inputs errors at projection).
+	moduleID := prof.Constraint.Module
+	var alphaSidecar *alphasidecar.Sidecar
+	if moduleID != "" {
+		alphaSidecar, err = parseAlphaSidecar(ctx, opts.Snapshot)
+		if err != nil {
+			return fmt.Errorf("witness: parse alpha sidecar: %w", err)
+		}
+	}
+
 	deps := dispatchInput{
 		model:           model,
 		ctx:             ctx,
@@ -164,6 +181,8 @@ func Run(ctx context.Context, opts Options) error {
 		shapeProvider:   shapeProvider,
 		assetCountTiers: assetCountTiers,
 		dumpFinalCex:    opts.DumpFinalCex,
+		moduleID:        moduleID,
+		alphaSidecar:    alphaSidecar,
 	}
 	if err := dispatchRunWitness(deps); err != nil {
 		return fmt.Errorf("witness: run: %w", err)
@@ -179,4 +198,42 @@ func tiersFromShapes(shapes []corespec.BatchShape) []int {
 		out[i] = s.AssetCountTier
 	}
 	return out
+}
+
+// parseAlphaSidecar reads the alpha manifest + values (StandardAlphaSchema,
+// M8 §6.3) from the snapshot opener. Both files are optional: if neither is
+// present the result is a nil Sidecar (no alpha values). A present-but-
+// malformed file is an error.
+func parseAlphaSidecar(ctx context.Context, opener vfs.Opener) (*alphasidecar.Sidecar, error) {
+	mrc := openOptional(ctx, opener, schema.AlphaManifestFile)
+	if mrc != nil {
+		defer mrc.Close()
+	}
+	vrc := openOptional(ctx, opener, schema.AlphaValuesFile)
+	if vrc != nil {
+		defer vrc.Close()
+	}
+	if mrc == nil && vrc == nil {
+		return nil, nil
+	}
+	// Pass nil (not a typed-nil ReadCloser) so Parse's nil-reader branch
+	// fires for an absent stream.
+	var mr, vr io.Reader
+	if mrc != nil {
+		mr = mrc
+	}
+	if vrc != nil {
+		vr = vrc
+	}
+	return alphasidecar.Parse(mr, vr)
+}
+
+// openOptional opens name via the opener, returning nil (not an error) when
+// the file is absent — the alpha sidecar is optional in a snapshot.
+func openOptional(ctx context.Context, opener vfs.Opener, name string) io.ReadCloser {
+	rc, err := opener.Open(ctx, name)
+	if err != nil {
+		return nil
+	}
+	return rc
 }

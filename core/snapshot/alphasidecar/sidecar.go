@@ -168,19 +168,20 @@ func (s *Sidecar) fieldsInScope(module, scope string) []fieldDecl {
 	return out
 }
 
-// Project resolves moduleID's AlphaInputs values from the sidecar, ordered
-// to match a keygen template built by alpha.MakeInputs(shape, len(accountIDs),
+// Project resolves moduleID's alpha values from the sidecar, ordered to
+// match a keygen template built by alpha.MakeInputs(shape, len(accountIDs),
 // nbAssets). accountIDs are the batch's account_ids in witness order (the
 // subject for account-scope lookups); asset subjects are decimal indices
-// 0..nbAssets-1. The returned AlphaInputs holds *big.Int values assignable
-// as gnark witness.
+// 0..nbAssets-1. The returned alpha.Values holds concrete *big.Int — the
+// host-side, gob-serializable carrier; the prover lifts it into a circuit
+// AlphaInputs assignment via Values.Assign().
 //
 // Errors if the module's Shape() counts disagree with the manifest field
 // counts per scope, if a required value is missing, if a value does not
 // parse as a non-negative integer, or if the module declares account_asset
 // fields (no AlphaInputs slot yet).
-func Project(s *Sidecar, moduleID string, shape alpha.AlphaShape, accountIDs []string, nbAssets int) (alpha.AlphaInputs, error) {
-	var zero alpha.AlphaInputs
+func Project(s *Sidecar, moduleID string, shape alpha.AlphaShape, accountIDs []string, nbAssets int) (alpha.Values, error) {
+	var zero alpha.Values
 
 	if len(s.fieldsInScope(moduleID, scopeAccountAsset)) > 0 {
 		return zero, fmt.Errorf("alphasidecar: module %q declares account_asset fields — unsupported (no AlphaInputs slot yet)", moduleID)
@@ -200,7 +201,7 @@ func Project(s *Sidecar, moduleID string, shape alpha.AlphaShape, accountIDs []s
 		return zero, fmt.Errorf("alphasidecar: module %q: %d asset fields but Shape.PerAsset=%d", moduleID, len(asset), shape.PerAsset)
 	}
 
-	out := alpha.MakeInputs(shape, len(accountIDs), nbAssets)
+	out := alpha.MakeValues(shape, len(accountIDs), nbAssets)
 
 	for i, f := range snap {
 		v, err := s.lookup(moduleID, scopeSnapshot, scopeSnapshot, f)
@@ -229,6 +230,43 @@ func Project(s *Sidecar, moduleID string, shape alpha.AlphaShape, accountIDs []s
 		}
 	}
 	return out, nil
+}
+
+// Plan is a resolved alpha projection target for the witness builder: the
+// parsed sidecar plus the module's identity and its circuit-authoritative
+// Shape (the same Shape keygen sized the circuit's AlphaInputs from). The
+// witness engine builds one Plan per run and threads it into each model's
+// runner, which calls Project per batch with that batch's account ids.
+//
+// A nil Plan is the no-extension case (no module configured); a Plan with
+// an empty Shape is a module that reads only base witness (no own inputs).
+// Both project to empty alpha.Values, so the witness carries no alpha and
+// the prover assigns a zero AlphaInputs (circuit identity unchanged). A
+// Plan with own inputs but no Sidecar is a misconfiguration — Project errors
+// rather than silently emitting an empty (and unsatisfiable) assignment.
+type Plan struct {
+	Sidecar  *Sidecar
+	ModuleID string
+	Shape    alpha.AlphaShape
+}
+
+// Project resolves one batch's alpha values from the plan. accountIDs are
+// the batch's account_ids in witness order (the account-scope subjects);
+// nbAssets is the deployment asset capacity (the asset-scope subject range
+// 0..nbAssets-1).
+//
+//   - nil Plan          → empty Values (no module).
+//   - empty Shape       → empty Values (module reads only base witness).
+//   - own inputs, no Sidecar → error (the module needs values none were given).
+//   - own inputs + Sidecar   → delegates to Project.
+func (p *Plan) Project(accountIDs []string, nbAssets int) (alpha.Values, error) {
+	if p == nil || p.Shape == (alpha.AlphaShape{}) {
+		return alpha.Values{}, nil
+	}
+	if p.Sidecar == nil {
+		return alpha.Values{}, fmt.Errorf("alphasidecar: module %q needs own inputs (shape %+v) but no alpha sidecar was provided", p.ModuleID, p.Shape)
+	}
+	return Project(p.Sidecar, p.ModuleID, p.Shape, accountIDs, nbAssets)
 }
 
 // lookup resolves one (module, scope, subject, field) value as a
