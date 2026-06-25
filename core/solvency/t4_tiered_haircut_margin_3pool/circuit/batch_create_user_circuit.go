@@ -298,8 +298,6 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 
 	actualAfterCEXAssetsCommitment := poseidon.Poseidon(api, tempAfterCexAssets...)
 	api.AssertIsEqual(actualAfterCEXAssetsCommitment, b.AfterCEXAssetsCommitment)
-	api.Println("actualAfterCEXAssetsCommitment: ", actualAfterCEXAssetsCommitment)
-	api.Println("AfterCEXAssetsCommitment: ", b.AfterCEXAssetsCommitment)
 	for i := 0; i < len(b.CreateUserOps)-1; i++ {
 		api.AssertIsEqual(b.CreateUserOps[i].AfterAccountTreeRoot, b.CreateUserOps[i+1].BeforeAccountTreeRoot)
 	}

@@ -224,9 +224,14 @@ host·circuit 양쪽이 import.
 | t1_simple_margin | `218b11bb765de8ad4e2597eaa1820d9ef6fe544e889d65a0eec840c2c785b866` | (891887d2…) |
 | t2_static_haircut_margin | `e4ca90c854c5c42bbfc3c097a601797d51d5f53e3d4ae4eb849e1ff8b7504bbc` | (c90a4722…) |
 | t3_tiered_haircut_margin_1pool | `c9062837adadb43b6d56aceaa876f3d7a749caf98184d6d7f0cd275a9b949191` | (3adee615…) |
-| t4_tiered_haircut_margin_3pool | `0653318e0b462b60f8ad57f1f5bcee88afac8fc079bf127375004169cba8a0e1` | (a41629c0…) |
+| t4_tiered_haircut_margin_3pool | `85cda088dd4be7360af556b634b9b74b88ea1fa61fdeb98d5351302745e803fc` | (M2R 구값 `0653318e…`; M8 재기준화 ↓) |
 
 - r1cs 크기도 축소(예: t1 25.4MB→16.97MB) = 회수의 부수 실증. vk 는 비결정(MPC trust-root).
+- **M8 재기준화 (2026-06-24)**: t4 `0653318e…`→`85cda088…`. 회로의 디버그 `api.Println` 2줄
+  제거 — **제약 0개 변화**(cons/pub/sec/int 불변), gnark `LogEntry`(소스 `file:line` + 포맷
+  문자열)만 r1cs에서 사라짐. t4가 박던 유일한 소스-라인 의존이 제거되어 **이후 t4도 t1/t2/t3
+  처럼 소스 포맷에 무감각**(라인 시프트 → 해시 불변, 실측). t1/t2/t3는 본래 Println 없어 불변.
+  사유·검증 = `docs/M8_ALPHA_EXTENSIBILITY.md`.
 
 ## 10. 진행 로그
 - 2026-06-23 — slice ① 스펙 확정. 2-모드(Compress + 단일 width-16 SAFE sponge c=2/r=14),
