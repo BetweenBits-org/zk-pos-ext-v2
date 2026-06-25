@@ -49,7 +49,7 @@ func DecodeAndProve(
 	if err != nil {
 		return nil, fmt.Errorf("witness: %w", err)
 	}
-	verifyWitness := t4circuit.NewVerifyBatchCreateUserCircuit(witnessForCircuit.BatchCommitment)
+	verifyWitness := t4circuit.NewVerifyBatchCreateUserCircuit(witnessForCircuit.BatchCommitment, witnessForCircuit.Alpha)
 	vWitness, err := frontend.NewWitness(verifyWitness, ecc.BN254.ScalarField(), frontend.PublicOnly())
 	if err != nil {
 		return nil, fmt.Errorf("public witness: %w", err)

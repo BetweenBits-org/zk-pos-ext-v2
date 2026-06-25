@@ -122,10 +122,10 @@ func TestT1AlphaModuleEndToEnd(t *testing.T) {
 		return accounts
 	}
 
-	// buildWitness runs the production witness path (buildBatch +
-	// SetBatchCreateUserCircuitWitness) with the given alpha plan, on a fresh
-	// tree + cex copy (buildBatch mutates both).
-	buildWitness := func(plan *alphasidecar.Plan) *t1circuit.BatchCreateUserCircuit {
+	// buildRawWitness runs the production witness builder (buildBatch) with
+	// the given alpha plan on a fresh tree + cex copy (buildBatch mutates
+	// both), asserting the projection populated Alpha.
+	buildRawWitness := func(plan *alphasidecar.Plan) *t1spec.BatchCreateUserWitness {
 		accountTree, err := tree.NewAccountTree("memory", "")
 		if err != nil {
 			t.Fatalf("NewAccountTree: %v", err)
@@ -139,6 +139,11 @@ func TestT1AlphaModuleEndToEnd(t *testing.T) {
 		if wit.Alpha.IsEmpty() {
 			t.Fatal("buildBatch produced empty Alpha — projection did not run")
 		}
+		return wit
+	}
+
+	// toCircuit maps a raw witness into the in-circuit assignment.
+	toCircuit := func(wit *t1spec.BatchCreateUserWitness) *t1circuit.BatchCreateUserCircuit {
 		cw, err := t1circuit.SetBatchCreateUserCircuitWitness(wit, tiers)
 		if err != nil {
 			t.Fatalf("SetBatchCreateUserCircuitWitness: %v", err)
@@ -164,7 +169,8 @@ func TestT1AlphaModuleEndToEnd(t *testing.T) {
 	solver.RegisterHint(corecircuit.IntegerDivision)
 
 	// GOOD: sidecar limit=42 → projected own.Public[0]=42 → Prove + Verify.
-	good := buildWitness(demoAlphaPlan(t, "42"))
+	goodWit := buildRawWitness(demoAlphaPlan(t, "42"))
+	good := toCircuit(goodWit)
 	gw, err := frontend.NewWitness(good, field)
 	if err != nil {
 		t.Fatalf("NewWitness(good): %v", err)
@@ -174,24 +180,36 @@ func TestT1AlphaModuleEndToEnd(t *testing.T) {
 		t.Fatalf("groth16.Prove (limit=42 must satisfy the module): %v", err)
 	}
 
-	// Verify witness carries BOTH public inputs: BatchCommitment and the
-	// module's Alpha.Public param (M8 §4). A module-aware verifier supplies
-	// the latter from the same sidecar projection.
-	verifyCircuit := &t1circuit.BatchCreateUserCircuit{
-		BatchCommitment: good.BatchCommitment,
-		Alpha:           alpha.AlphaInputs{Public: []frontend.Variable{big.NewInt(42)}},
-	}
-	vw, err := frontend.NewWitness(verifyCircuit, field, frontend.PublicOnly())
+	// Verify through the production verifier-runner path (A2): the verify
+	// witness carries BOTH public inputs — BatchCommitment and the module's
+	// Alpha.Public param (M8 §4) — supplied from the projected alpha values
+	// (goodWit.Alpha is what a standalone verifier re-projects from the
+	// sidecar). Without this the verify witness shape mismatches the .vk.
+	vw, err := NewVerifyPublicWitness(goodWit.BatchCommitment, goodWit.Alpha)
 	if err != nil {
-		t.Fatalf("NewWitness(public): %v", err)
+		t.Fatalf("NewVerifyPublicWitness: %v", err)
 	}
 	if err := groth16.Verify(proof, vk, vw); err != nil {
 		t.Fatalf("groth16.Verify: %v", err)
 	}
-	t.Log("limit=42: prove + verify pass")
+	t.Log("limit=42: prove + verify (via NewVerifyPublicWitness with projected alpha) pass")
+
+	// A1: the production prover path. DecodeAndProve runs the same
+	// SetBatchCreateUserCircuitWitness + Prove and then SELF-verifies; with
+	// a public-input module that self-verify needs Alpha.Public, which the
+	// prover now supplies from the witness's projected Alpha. Without the A1
+	// wiring this call fails at the internal groth16.Verify.
+	encoded, err := EncodeBatchWitness(goodWit)
+	if err != nil {
+		t.Fatalf("EncodeBatchWitness: %v", err)
+	}
+	if _, err := DecodeAndProve(encoded, r1csObj, pk, vk, tiers, 0); err != nil {
+		t.Fatalf("DecodeAndProve (prover self-verify must supply Alpha.Public): %v", err)
+	}
+	t.Log("limit=42: DecodeAndProve (prover self-verify with Alpha.Public) pass")
 
 	// BAD: sidecar limit=43 → projected own.Public[0]=43 → module unsatisfied.
-	bad := buildWitness(demoAlphaPlan(t, "43"))
+	bad := toCircuit(buildRawWitness(demoAlphaPlan(t, "43")))
 	bw, err := frontend.NewWitness(bad, field)
 	if err != nil {
 		t.Fatalf("NewWitness(bad): %v", err)

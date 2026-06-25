@@ -38,8 +38,14 @@ func (b *BatchCreateUserCircuit) SetConstraintModule(m t2spec.ConstraintModule) 
 	b.module = m
 }
 
-func NewVerifyBatchCreateUserCircuit(commitment []byte) *BatchCreateUserCircuit {
-	return &BatchCreateUserCircuit{BatchCommitment: commitment}
+func NewVerifyBatchCreateUserCircuit(commitment []byte, alphaVals alpha.Values) *BatchCreateUserCircuit {
+	// alphaVals carries the module's public alpha params (M8 §4 param-as-
+	// public-input); empty on the no-extension path → Assign yields a zero
+	// AlphaInputs, so the verify witness is unchanged.
+	return &BatchCreateUserCircuit{
+		BatchCommitment: commitment,
+		Alpha:           alphaVals.Assign(),
+	}
 }
 
 func NewBatchCreateUserCircuit(userAssetCounts, allAssetCounts, batchCounts uint32) *BatchCreateUserCircuit {

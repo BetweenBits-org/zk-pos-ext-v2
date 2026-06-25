@@ -59,8 +59,14 @@ func (b *BatchCreateUserCircuit) SetConstraintModule(m t1spec.ConstraintModule) 
 // NewVerifyBatchCreateUserCircuit returns a circuit instance with only
 // the public BatchCommitment populated — used on the verifier side to
 // check a serialized proof.
-func NewVerifyBatchCreateUserCircuit(commitment []byte) *BatchCreateUserCircuit {
-	return &BatchCreateUserCircuit{BatchCommitment: commitment}
+func NewVerifyBatchCreateUserCircuit(commitment []byte, alphaVals alpha.Values) *BatchCreateUserCircuit {
+	// alphaVals carries the module's public alpha params (M8 §4 param-as-
+	// public-input); empty on the no-extension path → Assign yields a zero
+	// AlphaInputs, so the verify witness is unchanged.
+	return &BatchCreateUserCircuit{
+		BatchCommitment: commitment,
+		Alpha:           alphaVals.Assign(),
+	}
 }
 
 // NewBatchCreateUserCircuit allocates a fully zero-valued circuit

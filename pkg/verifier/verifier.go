@@ -33,10 +33,14 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
+	"io"
 
+	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
 	corehost "github.com/BetweenBits-org/zk-pos-ext/core/host"
 	"github.com/BetweenBits-org/zk-pos-ext/core/io/vfs"
 	"github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
+	"github.com/BetweenBits-org/zk-pos-ext/core/snapshot/alphasidecar"
+	"github.com/BetweenBits-org/zk-pos-ext/core/snapshot/schema"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	vconfig "github.com/BetweenBits-org/zk-pos-ext/pkg/verifier/config"
 	"github.com/BetweenBits-org/zk-pos-ext/profile/declarative"
@@ -86,12 +90,24 @@ type Options struct {
 	// userproof service emitted. Required for RunUser; cmd/verifier wraps
 	// the path via osvfs.File.
 	UserConfig vfs.ByteSource
+
+	// AlphaSidecar opens the alpha manifest + values (M8 S3b-2b) so the
+	// verifier can re-project a module's PUBLIC alpha params (M8 §4) and
+	// feed them to groth16.Verify. Optional: nil — or a profile naming no
+	// module — leaves the public params empty (no-extension path). The
+	// sidecar lives in the snapshot data dir; cmd/verifier wraps
+	// profile.snapshot.user_data_dir via osvfs.Dir.
+	AlphaSidecar vfs.Opener
 }
 
 // resolved bundles the derived plan plus the chosen model for dispatch.
 type resolved struct {
 	model corespec.SolvencyModelID
 	plan  *corehost.VerifierPlan
+	// alphaPublic holds the module's public alpha params (M8 §4),
+	// projected once from the alpha sidecar (snapshot-scope → batch-
+	// independent). Empty (zero Values) on the no-extension path.
+	alphaPublic alpha.Values
 }
 
 // emptyAccountTreeRootHex is the root of a fully empty depth-28 sparse
@@ -140,6 +156,13 @@ func RunBatch(ctx context.Context, opts Options) error {
 
 	if r.plan.AssetCapacity <= 0 {
 		return fmt.Errorf("verifier: profile.asset_capacity must be > 0")
+	}
+
+	// Resolve the module's PUBLIC alpha params (M8 §4) so they enter every
+	// proof's public witness. No module / no own inputs / no sidecar →
+	// empty, and the verify path is unchanged.
+	if err := resolveAlphaPublic(ctx, opts, r); err != nil {
+		return fmt.Errorf("verifier: resolve alpha public params: %w", err)
 	}
 	emptyCexAssetListCommitment, expectFinalCexAssetsInfoComm, err := dispatchBuildCexCommitments(
 		r.model, verifierConfig.CexAssetsInfo, r.plan.AssetCapacity,
@@ -239,4 +262,69 @@ func resolveFromProfile(opts Options) (*resolved, error) {
 		plan.ZkKeyStems[i] = provider.KeyName(s, prof.Constraint.Module)
 	}
 	return &resolved{model: model, plan: plan}, nil
+}
+
+// resolveAlphaPublic projects the configured module's PUBLIC alpha params
+// (M8 §4) from the alpha sidecar into r.alphaPublic, so groth16.Verify
+// checks them as public inputs. Public params are snapshot-scope, hence
+// batch-independent — one projection covers every proof. A profile naming
+// no module, a module with no own inputs, or a missing sidecar opener
+// leaves r.alphaPublic empty (no-extension path, verify unchanged).
+func resolveAlphaPublic(ctx context.Context, opts Options, r *resolved) error {
+	moduleID := opts.Profile.Constraint.Module
+	if moduleID == "" || opts.AlphaSidecar == nil {
+		return nil
+	}
+	shape := dispatchModuleShape(r.model, moduleID)
+	if shape == (alpha.AlphaShape{}) {
+		return nil // module reads only base witness — no public params
+	}
+	sc, err := parseAlphaSidecar(ctx, opts.AlphaSidecar)
+	if err != nil {
+		return err
+	}
+	plan := &alphasidecar.Plan{Sidecar: sc, ModuleID: moduleID, Shape: shape}
+	// Project with no account subjects: only Public (snapshot-scope) is a
+	// public input; PerUser/PerAsset are private and not needed to verify.
+	vals, err := plan.Project(nil, r.plan.AssetCapacity)
+	if err != nil {
+		return err
+	}
+	r.alphaPublic = vals
+	return nil
+}
+
+// parseAlphaSidecar reads the alpha manifest + values from the opener.
+// Both files are optional; absent → nil Sidecar (Project then errors only
+// if the module actually needs values). Mirrors the witness engine's
+// helper — the two engines stay decoupled (R12-E).
+func parseAlphaSidecar(ctx context.Context, opener vfs.Opener) (*alphasidecar.Sidecar, error) {
+	mrc := openOptional(ctx, opener, schema.AlphaManifestFile)
+	if mrc != nil {
+		defer mrc.Close()
+	}
+	vrc := openOptional(ctx, opener, schema.AlphaValuesFile)
+	if vrc != nil {
+		defer vrc.Close()
+	}
+	if mrc == nil && vrc == nil {
+		return nil, nil
+	}
+	var mr, vr io.Reader
+	if mrc != nil {
+		mr = mrc
+	}
+	if vrc != nil {
+		vr = vrc
+	}
+	return alphasidecar.Parse(mr, vr)
+}
+
+// openOptional opens name, returning nil (not an error) when absent.
+func openOptional(ctx context.Context, opener vfs.Opener, name string) io.ReadCloser {
+	rc, err := opener.Open(ctx, name)
+	if err != nil {
+		return nil
+	}
+	return rc
 }

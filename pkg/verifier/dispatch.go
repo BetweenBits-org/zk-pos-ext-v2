@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
 	corehost "github.com/BetweenBits-org/zk-pos-ext/core/host"
 	"github.com/BetweenBits-org/zk-pos-ext/core/io/vfs"
 	t1host "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/host"
@@ -42,20 +43,45 @@ func dispatchBuildCexCommitments(model corespec.SolvencyModelID, raw json.RawMes
 }
 
 // dispatchNewVerifyPublicWitness builds the model-specific public
-// witness for groth16.Verify.
-func dispatchNewVerifyPublicWitness(model corespec.SolvencyModelID, batchCommitment []byte) (witness.Witness, error) {
+// witness for groth16.Verify. alphaPublic carries the module's public
+// alpha params (M8 §4); empty (zero Values) on the no-extension path.
+func dispatchNewVerifyPublicWitness(model corespec.SolvencyModelID, batchCommitment []byte, alphaPublic alpha.Values) (witness.Witness, error) {
 	switch model {
 	case "t1_simple_margin":
-		return t1host.NewVerifyPublicWitness(batchCommitment)
+		return t1host.NewVerifyPublicWitness(batchCommitment, alphaPublic)
 	case "t2_static_haircut_margin":
-		return t2host.NewVerifyPublicWitness(batchCommitment)
+		return t2host.NewVerifyPublicWitness(batchCommitment, alphaPublic)
 	case "t3_tiered_haircut_margin_1pool":
-		return t3host.NewVerifyPublicWitness(batchCommitment)
+		return t3host.NewVerifyPublicWitness(batchCommitment, alphaPublic)
 	case "t4_tiered_haircut_margin_3pool":
-		return t4host.NewVerifyPublicWitness(batchCommitment)
+		return t4host.NewVerifyPublicWitness(batchCommitment, alphaPublic)
 	default:
 		return nil, fmt.Errorf("verifier: unsupported model %q", model)
 	}
+}
+
+// dispatchModuleShape resolves the alpha-layer module's AlphaShape via the
+// model's host registry (the same authority keygen sized the circuit from).
+// moduleID MUST be non-empty and registered or NewConstraintModule panics;
+// a module that carries no own inputs is not alpha.Shaped → zero shape.
+func dispatchModuleShape(model corespec.SolvencyModelID, moduleID string) alpha.AlphaShape {
+	var mod any
+	switch model {
+	case "t1_simple_margin":
+		mod = t1host.NewConstraintModule(moduleID)
+	case "t2_static_haircut_margin":
+		mod = t2host.NewConstraintModule(moduleID)
+	case "t3_tiered_haircut_margin_1pool":
+		mod = t3host.NewConstraintModule(moduleID)
+	case "t4_tiered_haircut_margin_3pool":
+		mod = t4host.NewConstraintModule(moduleID)
+	default:
+		return alpha.AlphaShape{}
+	}
+	if sh, ok := mod.(alpha.Shaped); ok {
+		return sh.Shape()
+	}
+	return alpha.AlphaShape{}
 }
 
 // dispatchVerifyUserInclusion runs the model-typed user-leaf

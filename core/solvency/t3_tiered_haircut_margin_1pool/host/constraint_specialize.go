@@ -27,3 +27,15 @@ func (s specializedModule) ID() corespec.ConstraintModuleID { return s.u.ID() }
 func (s specializedModule) Define(api frontend.API, own alpha.AlphaInputs, ctx t3spec.ConstraintContext) error {
 	return s.u.Define(api, own, ctx.AsUniversal())
 }
+
+// Shape forwards the wrapped universal module's AlphaShape so keygen sizes
+// the circuit's AlphaInputs (and the witness builder projects the sidecar)
+// for a universal module that carries own inputs (M8 axis ①). A universal
+// module with no own inputs is not alpha.Shaped → zero shape → empty
+// AlphaInputs, no-extension identity unchanged.
+func (s specializedModule) Shape() alpha.AlphaShape {
+	if sh, ok := s.u.(alpha.Shaped); ok {
+		return sh.Shape()
+	}
+	return alpha.AlphaShape{}
+}

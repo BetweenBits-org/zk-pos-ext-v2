@@ -109,6 +109,12 @@ func run(ctx context.Context, hashMode, userMode bool, profilePath, keysDir, con
 			CapacityOverride: capacityOverride,
 			Config:           cfg,
 		}
+		// Alpha sidecar (M8 S3b-2b): the verifier re-projects a module's
+		// public alpha params from the snapshot data dir. Only consulted
+		// when the profile names a module with own public inputs.
+		if prof.Snapshot.UserDataDir != "" {
+			opts.AlphaSidecar = osvfs.Dir(prof.Snapshot.UserDataDir)
+		}
 		// Wire exactly one proof source: the MySQL store port when a DSN is
 		// configured, otherwise the legacy CSV wrapped as a vfs.ByteSource so
 		// the engine reads no path itself.

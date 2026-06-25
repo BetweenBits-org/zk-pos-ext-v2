@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
 	corehost "github.com/BetweenBits-org/zk-pos-ext/core/host"
 	"github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
 	t4circuit "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t4_tiered_haircut_margin_3pool/circuit"
@@ -54,9 +55,11 @@ func BuildCexCommitments(raw json.RawMessage, capacity int) (empty, final []byte
 
 // NewVerifyPublicWitness builds the public-only witness cmd/verifier
 // feeds to groth16.Verify. The witness shape is fixed by the model's
-// circuit definition; only the BatchCommitment public input varies.
-func NewVerifyPublicWitness(batchCommitment []byte) (witness.Witness, error) {
-	verifyCircuit := t4circuit.NewVerifyBatchCreateUserCircuit(batchCommitment)
+// circuit definition; the BatchCommitment and the module's public alpha
+// params (alphaPublic, M8 §4) are the public inputs. alphaPublic is empty
+// (zero Values) on the no-extension path.
+func NewVerifyPublicWitness(batchCommitment []byte, alphaPublic alpha.Values) (witness.Witness, error) {
+	verifyCircuit := t4circuit.NewVerifyBatchCreateUserCircuit(batchCommitment, alphaPublic)
 	w, err := frontend.NewWitness(verifyCircuit, ecc.BN254.ScalarField(), frontend.PublicOnly())
 	if err != nil {
 		return nil, fmt.Errorf("public witness: %w", err)

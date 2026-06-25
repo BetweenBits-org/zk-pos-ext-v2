@@ -115,7 +115,7 @@ func verifyProofRange(ctx context.Context, rows []corehost.ProofRow, r *resolved
 			return fmt.Errorf("batch %d: public input mismatch: expect %x got %x", batchNumber, expectHash, actualHash)
 		}
 
-		vWitness, err := dispatchNewVerifyPublicWitness(r.model, actualHash)
+		vWitness, err := dispatchNewVerifyPublicWitness(r.model, actualHash, r.alphaPublic)
 		if err != nil {
 			return fmt.Errorf("batch %d: build public witness: %w", batchNumber, err)
 		}

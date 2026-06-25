@@ -149,7 +149,7 @@ func TestT1ProverEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("frontend.NewWitness: %v", err)
 	}
-	verifyCircuit := t1circuit.NewVerifyBatchCreateUserCircuit(witness.BatchCommitment)
+	verifyCircuit := t1circuit.NewVerifyBatchCreateUserCircuit(witness.BatchCommitment, witness.Alpha)
 	vw, err := frontend.NewWitness(verifyCircuit, ecc.BN254.ScalarField(), frontend.PublicOnly())
 	if err != nil {
 		t.Fatalf("frontend.NewWitness (public): %v", err)

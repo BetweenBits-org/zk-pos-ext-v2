@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
 	corehost "github.com/BetweenBits-org/zk-pos-ext/core/host"
 	"github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
 	t3circuit "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t3_tiered_haircut_margin_1pool/circuit"
@@ -49,8 +50,10 @@ func BuildCexCommitments(raw json.RawMessage, capacity int) (empty, final []byte
 
 // NewVerifyPublicWitness builds the public-only witness cmd/verifier
 // feeds to groth16.Verify against the T3 circuit's verifying key.
-func NewVerifyPublicWitness(batchCommitment []byte) (witness.Witness, error) {
-	verifyCircuit := t3circuit.NewVerifyBatchCreateUserCircuit(batchCommitment)
+// alphaPublic carries the module's public alpha params (M8 §4 param-as-
+// public-input); empty (zero Values) on the no-extension path.
+func NewVerifyPublicWitness(batchCommitment []byte, alphaPublic alpha.Values) (witness.Witness, error) {
+	verifyCircuit := t3circuit.NewVerifyBatchCreateUserCircuit(batchCommitment, alphaPublic)
 	w, err := frontend.NewWitness(verifyCircuit, ecc.BN254.ScalarField(), frontend.PublicOnly())
 	if err != nil {
 		return nil, fmt.Errorf("public witness: %w", err)
