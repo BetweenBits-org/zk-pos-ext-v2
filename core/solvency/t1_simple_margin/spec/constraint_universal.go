@@ -12,13 +12,6 @@ import (
 // cross-model-common witness is exposed; model-specific fields are not.
 func (c ConstraintContext) AsUniversal() alpha.UniversalBase { return universalView{c} }
 
-// NoAlpha is the empty AlphaInputs the base circuit passes to a module on
-// the no-extension path. Defined here (not constructed inline in the
-// circuit) so the circuit need not import the alpha package — that import
-// would shift circuit source line numbers, which gnark embeds in r1cs
-// debug info, changing the module-less circuit-identity hash.
-var NoAlpha = alpha.AlphaInputs{}
-
 // universalView adapts ConstraintContext to alpha.UniversalBase.
 type universalView struct{ c ConstraintContext }
 

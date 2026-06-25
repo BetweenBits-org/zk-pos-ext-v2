@@ -8,6 +8,7 @@ package keygen
 import (
 	"fmt"
 
+	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
 	t1circuit "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/circuit"
 	t1host "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/host"
 	t2circuit "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t2_static_haircut_margin/circuit"
@@ -22,20 +23,19 @@ import (
 
 // NewCircuit returns the gnark circuit for the model at the given shape,
 // with the alpha-layer ConstraintModule named by moduleID composed onto
-// it (M8 S1 last-mile wiring).
+// it (M8 S1 last-mile wiring + S3b own-input sizing).
 //
 // moduleID semantics:
-//   - empty (corespec.NoExtensionID) — the circuit's module hook is left
-//     unset (b.module == nil). The compiled R1CS is byte-identical to the
-//     bare base circuit, so the no-extension deployment path — every
-//     current profile — is unchanged. This is why the noop is NOT set
-//     here: an unset hook and a zero-constraint noop are equivalent, and
-//     leaving it unset keeps the default path provably identical.
+//   - empty (corespec.NoExtensionID) — the module hook is left unset
+//     (b.module == nil) and the AlphaInputs field stays empty. The
+//     compiled R1CS is byte-identical to the bare base circuit, so the
+//     no-extension deployment path — every current profile — is unchanged.
 //   - non-empty — resolved through the model's host registry
-//     (<model>host.NewConstraintModule), which panics on an unknown ID.
-//     The (model, module) pair forks the trusted setup; the resulting
-//     .pk/.vk/.r1cs are unique to it (StandardKeyName already encodes the
-//     module into the stem).
+//     (<model>host.NewConstraintModule), which panics on an unknown ID. If
+//     the module is alpha.Shaped, its AlphaInputs witness is allocated at
+//     the batch dimensions (S3b). The (model, module) pair forks the
+//     trusted setup; the resulting .pk/.vk/.r1cs are unique to it
+//     (StandardKeyName already encodes the module into the stem).
 //
 // Exported so pkg/estimate can compile the same circuit a shape would
 // key-gen, to count constraints without running Setup.
@@ -48,7 +48,11 @@ func NewCircuit(model corespec.SolvencyModelID, s corespec.BatchShape, assetCapa
 			uint32(s.UsersPerBatch),
 		)
 		if moduleID != "" {
-			c.SetConstraintModule(t1host.NewConstraintModule(moduleID))
+			mod := t1host.NewConstraintModule(moduleID)
+			c.SetConstraintModule(mod)
+			if sh, ok := mod.(alpha.Shaped); ok {
+				c.Alpha = alpha.MakeInputs(sh.Shape(), int(s.UsersPerBatch), assetCapacity)
+			}
 		}
 		return c, nil
 	case "t2_static_haircut_margin":
@@ -58,7 +62,11 @@ func NewCircuit(model corespec.SolvencyModelID, s corespec.BatchShape, assetCapa
 			uint32(s.UsersPerBatch),
 		)
 		if moduleID != "" {
-			c.SetConstraintModule(t2host.NewConstraintModule(moduleID))
+			mod := t2host.NewConstraintModule(moduleID)
+			c.SetConstraintModule(mod)
+			if sh, ok := mod.(alpha.Shaped); ok {
+				c.Alpha = alpha.MakeInputs(sh.Shape(), int(s.UsersPerBatch), assetCapacity)
+			}
 		}
 		return c, nil
 	case "t3_tiered_haircut_margin_1pool":
@@ -68,7 +76,11 @@ func NewCircuit(model corespec.SolvencyModelID, s corespec.BatchShape, assetCapa
 			uint32(s.UsersPerBatch),
 		)
 		if moduleID != "" {
-			c.SetConstraintModule(t3host.NewConstraintModule(moduleID))
+			mod := t3host.NewConstraintModule(moduleID)
+			c.SetConstraintModule(mod)
+			if sh, ok := mod.(alpha.Shaped); ok {
+				c.Alpha = alpha.MakeInputs(sh.Shape(), int(s.UsersPerBatch), assetCapacity)
+			}
 		}
 		return c, nil
 	case "t4_tiered_haircut_margin_3pool":
@@ -78,7 +90,11 @@ func NewCircuit(model corespec.SolvencyModelID, s corespec.BatchShape, assetCapa
 			uint32(s.UsersPerBatch),
 		)
 		if moduleID != "" {
-			c.SetConstraintModule(t4host.NewConstraintModule(moduleID))
+			mod := t4host.NewConstraintModule(moduleID)
+			c.SetConstraintModule(mod)
+			if sh, ok := mod.(alpha.Shaped); ok {
+				c.Alpha = alpha.MakeInputs(sh.Shape(), int(s.UsersPerBatch), assetCapacity)
+			}
 		}
 		return c, nil
 	default:

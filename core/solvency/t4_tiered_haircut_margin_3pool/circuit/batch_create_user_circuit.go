@@ -1,6 +1,7 @@
 package circuit
 
 import (
+	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
 	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
 	"github.com/BetweenBits-org/zk-pos-ext/core/circuit/poseidon"
 	t4spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t4_tiered_haircut_margin_3pool/spec"
@@ -27,6 +28,11 @@ type BatchCreateUserCircuit struct {
 	AfterCEXAssetsCommitment  Variable
 	BeforeCexAssets           []CexAssetInfo
 	CreateUserOps             []CreateUserOperation
+
+	// Alpha carries the alpha-layer module's own inputs (M8 S3b). Empty
+	// (nil slices) on the no-extension path → zero witness, identity
+	// unchanged. keygen NewCircuit sizes it from the module's Shape().
+	Alpha alpha.AlphaInputs
 
 	module t4spec.ConstraintModule
 }
@@ -309,7 +315,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 			UserOps:         moduleUserOps,
 			R:               r,
 		}
-		if err := b.module.Define(api, t4spec.NoAlpha, ctx); err != nil {
+		if err := b.module.Define(api, b.Alpha, ctx); err != nil {
 			return err
 		}
 	}

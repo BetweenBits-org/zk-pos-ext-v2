@@ -35,12 +35,54 @@ import (
 // (M8 §4 param-as-public-input).
 type AlphaInputs struct {
 	// Public are module public-input scalars (e.g. a regulator's
-	// daily_limit). Verifier-checked.
-	Public []corecircuit.Variable
+	// daily_limit). Tagged public so the verifier checks them (M8 §4).
+	Public []corecircuit.Variable `gnark:",public"`
 	// PerUser[i] holds the module's private inputs for user i.
 	PerUser [][]corecircuit.Variable
 	// PerAsset[j] holds the module's private inputs for asset j.
 	PerAsset [][]corecircuit.Variable
+}
+
+// AlphaShape declares the sizes of a module's AlphaInputs so NewCircuit can
+// allocate the witness (and a prover can size its assignment). A module
+// that carries own inputs implements Shaped; modules that only read base
+// witness (or the noop) don't, and get an empty AlphaInputs.
+type AlphaShape struct {
+	NbPublic int // number of public scalar inputs
+	PerUser  int // width of per-user private inputs
+	PerAsset int // width of per-asset private inputs
+}
+
+// Shaped is implemented by a ConstraintModule that carries its own inputs.
+// NewCircuit type-asserts for it to size the circuit's AlphaInputs field;
+// modules without own inputs need not implement it (empty AlphaInputs,
+// no-extension identity unchanged).
+type Shaped interface {
+	Shape() AlphaShape
+}
+
+// MakeInputs allocates an AlphaInputs of the given shape at the given batch
+// dimensions. Zero-sized dimensions stay nil → no witness, so the
+// no-extension path is unchanged. Used to build the keygen circuit template
+// and (S3b-2) the prover's witness assignment.
+func MakeInputs(shape AlphaShape, nbUsers, nbAssets int) AlphaInputs {
+	var in AlphaInputs
+	if shape.NbPublic > 0 {
+		in.Public = make([]corecircuit.Variable, shape.NbPublic)
+	}
+	if shape.PerUser > 0 {
+		in.PerUser = make([][]corecircuit.Variable, nbUsers)
+		for i := range in.PerUser {
+			in.PerUser[i] = make([]corecircuit.Variable, shape.PerUser)
+		}
+	}
+	if shape.PerAsset > 0 {
+		in.PerAsset = make([][]corecircuit.Variable, nbAssets)
+		for j := range in.PerAsset {
+			in.PerAsset[j] = make([]corecircuit.Variable, shape.PerAsset)
+		}
+	}
+	return in
 }
 
 // UniversalBase is the model-agnostic read-only view of the base witness
