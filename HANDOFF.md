@@ -59,20 +59,24 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
           sidecar(`core/setupmeta`, 3-mode, r1cs_sha=manifest 앵커). de-risk 게이트 green
           (다자 키가 prove+verify·거짓거부). own-Phase1 느림→PoT 재사용은 다음 슬라이스.
           분산 운영(실제 다자·공개 beacon·transcript)은 거버넌스. `docs/M7_CEREMONY_TOOLING.md`.
-  → M8 알파 확장성 (외부 모듈 SDK)  🟡 부분 landed (`v2/m8-alpha-extensibility`, M7/main 위, 미merge)
+  → M8 알파 확장성 (외부 모듈 SDK)  🟡 대부분 landed (`v2/m8-alpha-extensibility`, M7/main 위, 미merge)
         — 주권(G21·COGS)과 직교한 확장성 축(게이트 G22). 운영자가 base 회로(t1~t4)
           무수정으로 customer/regulator 추가 제약(alpha)을 작성·합성·주입.
           ✅ S1 last-mile 배선(`NewCircuit`+moduleID; empty면 b.module=nil) + t2/t3 registry 대칭.
           ✅ S2 ComposeModules(Composite, sort+join ID, N=1 identity) = G16 메커니즘.
           ✅ S3 2축 SDK(`core/alpha`: AlphaInputs × BaseView{Universal|Model} + Specialize) = G3.
-          ✅ S3b 회로 메커니즘(Alpha witness 필드 + Shape/MakeInputs sizing + 데모) +
-             S3b-2 sidecar 파서/projection(`core/snapshot/alphasidecar`).
-          🟡 잔여 S3b-2b(모델별 witness 배선 e2e)·S4(외부 repo distribution)·S5(ceremony 매트릭스).
-          r1cs 정체성 no-extension 4모델 보존(t4 Println cruft 제거로 재기준화 `85cda088`).
+          ✅ S3b 회로 메커니즘 + S3b-2 sidecar 파서/projection +
+             S3b-2b 모델별 witness 배선·e2e(`d056677`): `alpha.Values` gob carrier,
+             `pkg/witness` sidecar→`buildBatch` 투영, t1 e2e prove+verify(42)/거부(43).
+          ✅ S3c public-input verify 배선(`4187c1f`): `Alpha.Public`=public input(§4)이라
+             A1 프로버 self-verify(`DecodeAndProve`)·A2 독립 verifier 재투영 모두 값 공급 +
+             `Specialize.Shape` forwarding. no-extension=nil → 정체성 불변.
+          🟡 잔여 S4(외부 repo distribution)·S5(ceremony 매트릭스 doc).
+          r1cs 정체성 no-extension 4모델 보존(호스트 배선 r1cs-중립; t4 Println cruft 제거 `85cda088`).
           `docs/M8_ALPHA_EXTENSIBILITY.md`.
 ```
 
-## Current State (2026-06-24 — M1·M3·M2·M5·M6·M4·M2R·M7 landed; **M8 알파 확장성 부분 landed**(S1·S2·S3·S3b·S3b-2 core; S3b-2b/S4/S5 잔여))
+## Current State (2026-06-25 — M1·M3·M2·M5·M6·M4·M2R·M7 landed; **M8 알파 확장성 대부분 landed**(S1·S2·S3·S3b·S3b-2·S3b-2b·S3c; S4/S5만 잔여))
 
 - **M0 de-risk 완료** (커밋 `16758c2` + roadmap 반영): spike A/B/C. 결론 —
   M3(Poseidon2-GKR) 보류, M2(BN254 Poseidon2) 유지, **비교 재정식화**(46-57%
@@ -156,10 +160,10 @@ ceremony-rehearsal/ceremony, r1cs_sha=manifest 앵커). `cmd/ceremony` shim(keyg
 리허설(M5 단독의 다자판); own-Phase1 실 shape 느림→**PoT 재사용**이 다음. 분산 운영(실제
 다자·공개 beacon·transcript·attestation)은 거버넌스. `docs/M7_CEREMONY_TOOLING.md`.
 
-### M8 알파 확장성 (외부 모듈 SDK) = 부분 landed (브랜치 `v2/m8-alpha-extensibility`, 미merge)
+### M8 알파 확장성 (외부 모듈 SDK) = 대부분 landed (브랜치 `v2/m8-alpha-extensibility`, 미merge)
 주권(G21)과 직교한 **확장성** 축(신규 게이트 **G22**). 운영자가 base 회로 무수정으로
 customer/regulator alpha 제약을 작성·합성·주입. 설계 = `docs/M8_ALPHA_EXTENSIBILITY.md`
-(§3 = 2축 모듈 모델 lock). 커밋 11개. **build/vet/test 전부 green, 트리 clean.**
+(§3 = 2축 모듈 모델 lock). 커밋 13개. **build/vet/test 전부 green, 트리 clean.** S4·S5만 잔여.
 - ✅ **S1**(`d82a029`): keygen `NewCircuit(+moduleID)` 배선(empty면 `b.module=nil` 유지 →
   no-extension 무변경; non-empty면 `host.NewConstraintModule`→`SetConstraintModule`).
   **발견**: prover 등은 keygen r1cs 소비(회로 재compile 안 함) → S1=keygen-only. t2/t3 host
@@ -172,15 +176,22 @@ customer/regulator alpha 제약을 작성·합성·주입. 설계 = `docs/M8_ALP
 - ✅ **S3b 회로 메커니즘**(`7a77f03`): 4 circuit에 `Alpha alpha.AlphaInputs` witness 필드 +
   Shape/`MakeInputs` sizing(keygen) + 데모(own.Public[0]==42 → 42 satisfy/43 violate).
 - ✅ **S3b-2 파서/projection core**(`d547776`): `core/snapshot/alphasidecar` `Parse`+`Project`
-  (EAV manifest/values → `alpha.AlphaInputs` 값, scope→slot, field_name 정렬, 4 테스트).
-- ⚠️ **r1cs 정체성 gotcha**(`d610d1e`): t4 회로에 디버그 `api.Println` 2줄이 남아 gnark이 소스
-  `file:line` LogEntry를 r1cs에 박음(t1/t2/t3=0) → 라인 시프트에 t4만 변함. **제거**(제약 0개 변화)
-  → t4 매니페스트 `0653318e…`→**`85cda088…`** 1회 재기준화(`docs/M2R §9.1`), 라인-무감각 실증.
-  이후 회로 struct 변경이 no-extension 해시 불변.
-- 🟡 **잔여**: **S3b-2b**(pkg/witness가 sidecar opener 열어 `witness_runner→buildBatch→
-  BatchCreateUserWitness.Alpha→serialize→SetBatchCreateUserCircuitWitness(.Alpha)` 모델별 4 배선
-  + 등록 데모 모듈/프로파일/sidecar 픽스처로 e2e prove) · **S4**(외부 repo distribution: cmd
-  라이브러리화 + blank-import seam, §6.2 갱신) · **S5**(ceremony 매트릭스 doc).
+  (EAV manifest/values → 값, scope→slot, field_name 정렬, 4 테스트).
+- ✅ **S3b-2b 모델별 witness 배선 + e2e**(`d056677`): gob-safe `alpha.Values`(`*big.Int`) carrier
+  (`Project`→Values, nil-safe `Plan`); 4모델 `BatchCreateUserWitness.Alpha`+회로 `Assign()`;
+  `witness_runner`가 `AlphaPlan`을 `buildBatch`로 스레딩(batch별 투영); `pkg/witness`가 모듈
+  지정 시 snapshot opener에서 sidecar 파싱→Shape 해석→Plan 주입. **moduleID="" → nil Plan →
+  정체성 불변**(호스트 배선 r1cs-중립). t1 e2e: 42 prove+verify/43 거부, +1 제약, gob 라운드트립.
+- ✅ **S3c public-input verify 배선**(`4187c1f`): `Alpha.Public`=public input(§4)이라 A1 프로버
+  self-verify(`DecodeAndProve`)·A2 독립 verifier 재투영(`Options.AlphaSidecar`→`NewVerifyPublicWitness`,
+  `cmd/verifier`=`osvfs.Dir(user_data_dir)`) 모두 값 공급 + `Specialize.Shape` forwarding(universal
+  자기입력 모듈 keygen sizing). e2e가 `DecodeAndProve`+`NewVerifyPublicWitness` 경로로 실증.
+- ⚠️ **r1cs 정체성 gotcha**(`d610d1e`): t4 회로 디버그 `api.Println` 2줄이 gnark `file:line`
+  LogEntry를 r1cs에 박음 → 라인 시프트에 t4만 변함. **제거**(제약 0개 변화) → t4 매니페스트
+  `0653318e…`→**`85cda088…`** 1회 재기준화(`docs/M2R §9.1`). 이후 struct 변경이 해시 불변.
+- 🟡 **잔여**: **S4**(외부 repo distribution: cmd 라이브러리화 + blank-import seam, §6.2 갱신) ·
+  **S5**(ceremony 매트릭스 doc) · (S3b-2b 범위 외: PerUser/PerAsset private 입력 회로 e2e —
+  투영은 alphasidecar 단위테스트 커버; 단독 verifier RunBatch 통합 = smoke.sh).
 
 ### ✅ M2-revision (Poseidon2 rate-1 회귀 수정) = landed (B-full)
 M4 part-B 에서 발견한 회귀(M2 가 Poseidon2 를 gnark 기본 width-2 rate-1 MD 로 깔아 입력당
