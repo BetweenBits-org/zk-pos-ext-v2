@@ -192,7 +192,7 @@ repo: zk-pos-ext (코어)            repo: zkpor-alpha (빌드 타깃)
 | # | 슬라이스 | 닫는 것 | 상태 |
 |---|---|---|---|
 | **S1** | **last-mile 배선** — `NewConstraintModule(id)` → `SetConstraintModule` (keygen `NewCircuit`, empty ID면 set 안 함) + t2/t3 registry 대칭화 | 갭 | ✅ **landed** (`d82a029`) |
-| **S2** | **ComposeModules** (Composite 구현, sort+join ID, sorted emit) | G16 | 🟡 계획 (다음) |
+| **S2** | **ComposeModules** (Composite 구현, sort+join ID, sorted emit) | G16 | ✅ **landed** (`858e169`) |
 | **S3** | **SDK 표면 — 2축 모델** (`AlphaInputs` + `BaseView{Universal\|Model}` + `specialize` 어댑터; §3) | **G3** | ✅ **landed** (`5ce9162`) |
 | **S4** | **외부 repo distribution** (distribution main 컨벤션 + blank-import seam + §6.2 갱신 + 레퍼런스 외부 repo) | **G22** | 🟡 계획 |
 | S5 | **ceremony 매트릭스 doc** (조합별 키 governance, M7 재사용) | 거버넌스 | 🟡 계획(문서) |
@@ -210,3 +210,4 @@ repo: zk-pos-ext (코어)            repo: zkpor-alpha (빌드 타깃)
 - 2026-06-24 — §3 을 **2축 모듈 모델**로 개정(4턴 설계 수렴 lock): `Define(api, own AlphaInputs, base BaseView)`. ① generic-alpha(자기 인풋, model-agnostic, alpha sidecar projection, param=public input) × ② BaseView(`UniversalBase` agnostic / `<model>spec.Context` typed). taxonomy(self-contained/universal/model-specified) + `specialize` 어댑터(universal 1회 작성→아무 모델, 타입안전) + 보존 불변식(T4→T1 컴파일 불가·조합별 ceremony 유지). §2 합성 제약을 "모델 고유 읽는 모듈에 한정"으로 정밀화, §7 S3 갱신.
 - 2026-06-24 — **S1 landed**(`d82a029`): keygen `NewCircuit(+moduleID)` 배선(empty면 b.module=nil 유지). **발견**: t2/t3 host에 registry/noop 부재(t1/t4만) → 4모델 대칭 추가. prover/witness/verifier/userproof는 keygen의 r1cs/키를 소비(회로 재compile 안 함) → S1=keygen-only로 de-scope.
 - 2026-06-24 — **S3 landed**(`5ce9162`): 2축 인터페이스 4모델 적용 + `core/alpha`(AlphaInputs·UniversalBase·UniversalModule) + AsUniversal/universalView + Specialize + noop/6 mock 갱신. **r1cs-정체성 gotcha**: 회로에 `import alpha` 추가 시 소스 라인 +1 시프트 → gnark이 r1cs 디버그에 박는 라인번호 변동 → t4 no-extension 해시 변경(2바이트=`create_user_circuit.go:301`→`:302`). **회피**: 회로가 alpha를 import하지 않고 `spec.NoAlpha`(empty) 사용 → 4모델 r1cs = M2R 매니페스트 실측 일치. (manifest는 회로 소스 라인번호에 민감 — 기존 fragility.)
+- 2026-06-24 — **S2 landed**(`858e169`): 4모델 host `ComposeModules([]ConstraintModule)` (Composite). ID=sorted+join("+"), N=1=identity, N=0=noop; Define=동일 sorted emit → ceremony 키 인자순서 무관. 멤버별 AlphaInputs 분배는 S3b. 테스트(sorted/order-independent/identity/empty) green. G16 *메커니즘* closure(invariant 호환성 review 절차는 첫 multi-module customer 시).
