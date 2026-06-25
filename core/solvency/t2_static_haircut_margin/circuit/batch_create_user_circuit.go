@@ -259,7 +259,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 			UserOps:         moduleUserOps,
 			R:               r,
 		}
-		if err := b.module.Define(api, ctx); err != nil {
+		if err := b.module.Define(api, t2spec.NoAlpha, ctx); err != nil {
 			return err
 		}
 	}

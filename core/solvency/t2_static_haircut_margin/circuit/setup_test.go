@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	t2spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t2_static_haircut_margin/spec"
 	"github.com/consensys/gnark-crypto/ecc"
@@ -67,7 +68,7 @@ func (testNoopModule) ID() corespec.ConstraintModuleID {
 	return corespec.ConstraintModuleID(corespec.NoExtensionID)
 }
 
-func (testNoopModule) Define(_ frontend.API, _ t2spec.ConstraintContext) error {
+func (testNoopModule) Define(_ frontend.API, _ alpha.AlphaInputs, _ t2spec.ConstraintContext) error {
 	return nil
 }
 

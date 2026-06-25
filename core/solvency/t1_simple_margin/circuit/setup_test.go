@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	t1spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/spec"
 	"github.com/consensys/gnark-crypto/ecc"
@@ -127,7 +128,7 @@ func TestSetupSmokeWithNoopModule(t *testing.T) {
 type noopModule struct{}
 
 func (noopModule) ID() corespec.ConstraintModuleID { return corespec.ConstraintModuleID("test.noop") }
-func (noopModule) Define(api frontend.API, ctx t1spec.ConstraintContext) error {
+func (noopModule) Define(api frontend.API, _ alpha.AlphaInputs, ctx t1spec.ConstraintContext) error {
 	_ = api
 	_ = ctx
 	return nil

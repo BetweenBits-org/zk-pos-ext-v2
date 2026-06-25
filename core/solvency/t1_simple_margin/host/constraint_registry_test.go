@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
 	t1host "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/host"
 	t1spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/spec"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
@@ -15,7 +16,7 @@ type fakeModule struct {
 }
 
 func (f fakeModule) ID() corespec.ConstraintModuleID { return f.id }
-func (fakeModule) Define(frontend.API, t1spec.ConstraintContext) error {
+func (fakeModule) Define(frontend.API, alpha.AlphaInputs, t1spec.ConstraintContext) error {
 	return nil
 }
 

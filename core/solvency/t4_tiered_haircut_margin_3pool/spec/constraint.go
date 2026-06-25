@@ -1,6 +1,7 @@
 package spec
 
 import (
+	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
 	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	"github.com/consensys/gnark/frontend"
@@ -29,7 +30,7 @@ type ConstraintModule interface {
 	// exposes a read-only view of the standard witness data at the
 	// point where the module hook runs (after all base constraints
 	// have been emitted).
-	Define(api frontend.API, ctx ConstraintContext) error
+	Define(api frontend.API, own alpha.AlphaInputs, ctx ConstraintContext) error
 }
 
 // ConstraintContext is the read-only view of t4_tiered_haircut_margin_3pool standard

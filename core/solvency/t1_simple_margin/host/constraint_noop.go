@@ -1,6 +1,7 @@
 package host
 
 import (
+	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
 	t1spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/spec"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	"github.com/consensys/gnark/frontend"
@@ -21,8 +22,9 @@ func (noopConstraintModule) ID() corespec.ConstraintModuleID {
 	return corespec.ConstraintModuleID(corespec.NoExtensionID)
 }
 
-func (noopConstraintModule) Define(api frontend.API, ctx t1spec.ConstraintContext) error {
+func (noopConstraintModule) Define(api frontend.API, own alpha.AlphaInputs, ctx t1spec.ConstraintContext) error {
 	_ = api
+	_ = own
 	_ = ctx
 	return nil
 }

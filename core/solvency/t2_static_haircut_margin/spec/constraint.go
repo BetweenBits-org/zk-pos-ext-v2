@@ -1,6 +1,7 @@
 package spec
 
 import (
+	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
 	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	"github.com/consensys/gnark/frontend"
@@ -11,7 +12,7 @@ import (
 // ConstraintContext field set.
 type ConstraintModule interface {
 	ID() corespec.ConstraintModuleID
-	Define(api frontend.API, ctx ConstraintContext) error
+	Define(api frontend.API, own alpha.AlphaInputs, ctx ConstraintContext) error
 }
 
 // ConstraintContext is the read-only view of t2 standard witness
