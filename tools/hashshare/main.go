@@ -37,7 +37,7 @@ func main() {
 	}
 	shape := corespec.BatchShape{AssetCountTier: *tier, UsersPerBatch: *users}
 
-	circuit, err := keygen.NewCircuit(id, shape, *capacity)
+	circuit, err := keygen.NewCircuit(id, shape, *capacity, "")
 	if err != nil {
 		log.Fatalf("NewCircuit: %v", err)
 	}

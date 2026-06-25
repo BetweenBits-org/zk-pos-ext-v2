@@ -97,7 +97,7 @@ func TestRunWritesTripletAndSidecar(t *testing.T) {
 		Keys:    osvfs.KeyDirSink(dir),
 		// Inject a tiny circuit so Run's wiring is exercised without the
 		// expensive model circuit / Powers-of-Tau at production domain sizes.
-		BuildCircuit: func(corespec.SolvencyModelID, corespec.BatchShape, int) (frontend.Circuit, error) {
+		BuildCircuit: func(corespec.SolvencyModelID, corespec.BatchShape, int, string) (frontend.Circuit, error) {
 			return &tinyCircuit{}, nil
 		},
 		NbPhase1: 1, NbPhase2: 1,

@@ -117,7 +117,7 @@ func Run(ctx context.Context, opts Options) error {
 		// only); the vfs.KeySink joins it against its output directory at
 		// create time, so the engine never assembles a path.
 		stem := s.StandardKeyName(model, prof.Constraint.Module)
-		if err := keygenShape(model, s, capacity, stem, opts.Keys); err != nil {
+		if err := keygenShape(model, s, capacity, stem, prof.Constraint.Module, opts.Keys); err != nil {
 			return err
 		}
 	}
@@ -127,8 +127,8 @@ func Run(ctx context.Context, opts Options) error {
 // keygenShape compiles the model-appropriate circuit at the given
 // shape and asset capacity, then writes .pk / .vk / .r1cs through the
 // vfs.KeySink at logical stem "<stem>.<ext>".
-func keygenShape(model corespec.SolvencyModelID, s corespec.BatchShape, assetCapacity int, stem string, keys vfs.KeySink) error {
-	circuit, err := NewCircuit(model, s, assetCapacity)
+func keygenShape(model corespec.SolvencyModelID, s corespec.BatchShape, assetCapacity int, stem, moduleID string, keys vfs.KeySink) error {
+	circuit, err := NewCircuit(model, s, assetCapacity, moduleID)
 	if err != nil {
 		return err
 	}

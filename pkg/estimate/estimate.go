@@ -45,7 +45,10 @@ const (
 // capacity) and returns the exact constraint count. This is exactly what
 // keygen does before Setup, minus the Setup.
 func compileAt(model corespec.SolvencyModelID, tier, capacity, n int) (int, error) {
-	circuit, err := keygen.NewCircuit(model, corespec.BatchShape{AssetCountTier: tier, UsersPerBatch: n}, capacity)
+	// moduleID "" → bare base circuit. Estimate is the base-circuit
+	// constraint count; per-module estimation arrives with M8 S3
+	// (AlphaInputs change the witness shape).
+	circuit, err := keygen.NewCircuit(model, corespec.BatchShape{AssetCountTier: tier, UsersPerBatch: n}, capacity, "")
 	if err != nil {
 		return 0, err
 	}

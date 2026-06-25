@@ -25,7 +25,7 @@ import (
 // CircuitBuilder builds the model circuit for a shape. It is injected by the
 // cmd shim (which wires keygen.NewCircuit in) so this package stays
 // model-agnostic and never imports a sibling pkg (engine layering rule).
-type CircuitBuilder func(model corespec.SolvencyModelID, s corespec.BatchShape, assetCapacity int) (frontend.Circuit, error)
+type CircuitBuilder func(model corespec.SolvencyModelID, s corespec.BatchShape, assetCapacity int, moduleID string) (frontend.Circuit, error)
 
 // Options bundles the inputs Run needs. The cmd/ceremony shim builds every
 // injected value (parses the profile, wraps the output dir in a vfs.KeySink,
@@ -97,7 +97,7 @@ func Run(ctx context.Context, opts Options) error {
 			return err
 		}
 		stem := s.StandardKeyName(model, prof.Constraint.Module)
-		if err := rehearseShape(model, s, capacity, stem, opts); err != nil {
+		if err := rehearseShape(model, s, capacity, stem, prof.Constraint.Module, opts); err != nil {
 			return err
 		}
 	}
@@ -106,8 +106,8 @@ func Run(ctx context.Context, opts Options) error {
 
 // rehearseShape compiles the model circuit at the shape, runs the in-process MPC
 // rehearsal, and writes the triplet + provenance sidecar.
-func rehearseShape(model corespec.SolvencyModelID, s corespec.BatchShape, capacity int, stem string, opts Options) error {
-	circuit, err := opts.BuildCircuit(model, s, capacity)
+func rehearseShape(model corespec.SolvencyModelID, s corespec.BatchShape, capacity int, stem, moduleID string, opts Options) error {
+	circuit, err := opts.BuildCircuit(model, s, capacity, moduleID)
 	if err != nil {
 		return err
 	}
