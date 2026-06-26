@@ -156,7 +156,7 @@ M0 de-risk ✅ 완료 (결과 위)
          r1cs_sha=manifest 앵커). `cmd/ceremony`(keygen.NewCircuit 포트 주입). de-risk 게이트
          green. 프로덕션 MPC ceremony de-risk = 도구 측 준비; 분산 운영·공개 beacon·참여자
          구성은 거버넌스. own-Phase1 느림→PoT 재사용 다음 슬라이스.
-  → M8 알파 확장성: 외부 모듈 SDK + 합성 배선  🟢 대부분 landed (`v2/m8-alpha-extensibility`, `docs/M8_ALPHA_EXTENSIBILITY.md`; S5만 잔여)
+  → M8 알파 확장성: 외부 모듈 SDK + 합성 배선  🟢 landed — S1~S5 전부, G22 closed (`v2/m8-alpha-extensibility`, `docs/M8_ALPHA_EXTENSIBILITY.md`)
        — 주권(G21·COGS)과 직교한 **확장성** 축. 운영자가 base 회로(t1~t4) 무수정으로
          customer/regulator 추가 제약(alpha)을 **외부 repo 에서 작성·합성·주입**. 슬라이스:
          ✅S1 last-mile 배선(`NewConstraintModule`→`SetConstraintModule`, 키스톤)·✅S2
@@ -164,9 +164,10 @@ M0 de-risk ✅ 완료 (결과 위)
          witness·verify 배선·✅**S4 외부 repo distribution**(레퍼런스 `examples/zkpor-alpha/`:
          universal 모듈 4모델 자가등록 + `cmd/zkpor-keygen` 한-줄 blank-import + seam_test;
          compile-delta +187 + full keygen.Run 산출물; **코어 0 변경**; `docs/02 §6.2` lock 갱신)·
-         🟡S5 ceremony 매트릭스(M7 재사용, 거버넌스 doc). **동적 로딩(.so) 영구 거부**(lock 유지) —
-         확장은 *모듈 거주지*(in-repo→외부-repo)뿐. 게이트 G22 메커니즘 closure(G3·G16 하위).
-         실제 외부 repo·원격 배포 = 별도 거버넌스(모듈경로/`GOPRIVATE` 선결).
+         ✅**S5 ceremony 매트릭스**(`docs/M8_CEREMONY_MATRIX.md`: 키 정체성 4축 + 신뢰모드 매핑 +
+         사전계산 거버넌스 프로세스 6단계). **동적 로딩(.so) 영구 거부**(lock 유지) — 확장은
+         *모듈 거주지*(in-repo→외부-repo)뿐. **게이트 G22 closed**(G3·G16 하위 닫음). 실제 외부
+         repo·원격 배포 + 분산 production MPC 실행 = 별도 거버넌스(모듈경로/`GOPRIVATE` 선결, G21 공유).
 ```
 
 ### v0.15 이전 = 필연 (COGS 무관) + 번들링
@@ -212,6 +213,8 @@ v2 로드맵 자체가 **출시 전 세일즈 차별화** — "독자 audit 엔�
 | D15 | **M8 알파 확장성 = 신규 마일스톤 채택** (2026-06-24, 설계 doc-first). 주권(G21)과 직교한 확장성 축. 외부 repo alpha 모듈(코어=버전고정 의존성, 빌드타깃=distribution repo) + `ComposeModules`(G16) + last-mile 배선(`NewConstraintModule`→`SetConstraintModule`; 현재 모듈 string 은 키 이름까지만 흐름) + SDK 표면 freeze(G3). **신규 게이트 G22** 가 G3·G16 을 하위로 닫음. §6.2 의 "engine PR+빌드" 가정을 **versioned 확장**(in-repo→외부-repo) — *동적 로딩(.so) 거부 lock 은 유지*. 사용자 결정: (1) 신규 마일스톤 (2) 설계 doc 우선 (3) 이번 턴 문서작업만. 코드 미착수, 브랜치 `v2/m8-alpha-extensibility` 미생성. | `docs/M8_ALPHA_EXTENSIBILITY.md` |
 | D16 | **M8 S4 외부 repo distribution = landed** (2026-06-26, 브랜치 `v2/m8-alpha-extensibility`). G22 *메커니즘* closure. 신규 트리 `examples/zkpor-alpha/` = 외부 distribution repo 의 **in-repo 대역**: universal 알파 모듈(`acme.regulator_daily_cap_v1`, own public input=per-user debt cap + `UniversalBase` read, `init()` 가 4모델 `Specialize`+`RegisterConstraintModule` 자가등록) + `cmd/zkpor-keygen`(코어 `cmd/keygen` 복제 + **한-줄** blank-import) + `profile/regulator_cap.toml` + `seam_test.go`. **시밍 증명**: 4모델 registry + `NewConstraintModule` resolve + `keygen.NewCircuit` compile-delta(base 134958→135145, **+187 제약**) + full `keygen.Run` 산출물(module id 인코딩). **코어 파일 0 변경** → no-extension 4모델 정체성 보존(코어가 `examples/` 미import). `docs/02 §6.2` lock versioned 갱신(.so 거부 유지). **스코프 구분**: in-repo 레퍼런스 = 메커니즘 closure; **실제 외부 repo 생성·원격 배포는 별도 거버넌스**(S4 필수 아님) — 엔진 모듈경로가 v1 라인 `github.com/BetweenBits-org/zk-pos-ext` → v2(private `…-v2`) 버전핀에 rename/`replace`/publish 전략 + `GOPRIVATE` 선결. **잔여 = S5(ceremony 매트릭스 doc)**. | `docs/M8_ALPHA_EXTENSIBILITY.md §5/§9`; `examples/zkpor-alpha/README.md` |
 
+| D17 | **M8 S5 ceremony 매트릭스 doc = landed → M8 완료, G22 closed** (2026-06-26, 브랜치 `v2/m8-alpha-extensibility`). 알파가 trusted-setup 키를 조합 폭발시키는 문제를 **거버넌스 매트릭스**로 lock: 키 정체성 4축(model × module-or-composite × asset_capacity × batch_shape) + 함정 둘(① capacity 가 `StandardKeyName` 에 미인코딩 → 다운스트림 동일 capacity 필수; ② composite=멤버집합이 정체성, sort+join 으로 인자순서 무관) · 네이밍/산출물(`<stem>.{pk,vk,r1cs,setup.json}`) · 매트릭스 폭발 경계(가능공간 `2^N` vs **단일소유·pull-약정 셀** = 실제 소수) · M7 신뢰모드 매핑(single/ceremony-rehearsal/ceremony, sidecar 3-mode 가 셀별 신뢰 기록) · 사전계산 거버넌스 *프로세스* 6단계(pull 트리거→셀 등록→리허설 게이트→composite invariant 검토→앵커 확인→on-demand fallback) · composite invariant 훅(G16). **doc 슬라이스**(코드 없음; M8 코드는 S1~S4 완결). **잔여=거버넌스 실행**: 실제 외부 repo·원격 배포 + 분산 production MPC ceremony 실행(G21 공유). | `docs/M8_CEREMONY_MATRIX.md`; `docs/M8_ALPHA_EXTENSIBILITY.md §6/§9` |
+
 ## 5. Gate Register (go-forward)
 
 closed gates(G1·G2·G4~G13·G17~G19)의 결정 트레일은 **frozen 문서**에. 아래는
@@ -219,13 +222,13 @@ forward-relevant open gate만.
 
 | Gate | Track | Status | 결정 / 잔여 |
 |---|---|---|---|
-| **G3** ConstraintModule 공개 API freeze | v1/v2 | deferred → **M8(설계)** | 첫 비-noop module 등장 시 surface 확정. **M8 S3** 가 SDK 표면(interface+ctx+Register) freeze 로 닫음 (`docs/M8_ALPHA_EXTENSIBILITY.md §3`). |
+| **G3** ConstraintModule 공개 API freeze | v1/v2 | **closed (M8 S3 landed)** | **M8 S3** 가 2축 SDK 표면(interface+own AlphaInputs+BaseView+Specialize+Register) freeze 로 닫음 (`docs/M8_ALPHA_EXTENSIBILITY.md §3`). G22 하위 closure. |
 | **G14** 사용자-facing verification 분배 | v1 | deferred | self-inclusion verifier. 첫 customer SLA pull. |
-| **G16** Module composition compatibility | v1/v2 | deferred → **M8(설계)** | 첫 multi-module composition 시 process 확정. **M8 S2** 가 `ComposeModules`(Composite, sort+join ID) 구현 + process 구체화 (`docs/M8 §4`). |
+| **G16** Module composition compatibility | v1/v2 | **closed (M8 S2 landed; invariant 검토 절차=첫 multi-module customer)** | **M8 S2** 가 `ComposeModules`(Composite, sort+join ID) 구현 = 메커니즘 closure; invariant 호환성 검토 훅 = `docs/M8 §4` + `M8_CEREMONY_MATRIX.md §6`(첫 multi-module customer 시 reviewer 구체화). G22 하위 closure. |
 | **G20** RiskPolicy operator pin (B-wire) | **v1** | deferred (pull) | B-core landed. 잔여 = profile.toml `[risk_policy] commitment` 필드 + snapshot-load reject. **(구) item 'T2 setup 재실행'은 D3로 소멸.** 첫 operator-enforced 정책 고객 전 close. |
 | **G15** Prove-path GPU 가속 | → v2 | **superseded by G21** | GPU 영구 통합이 v2 재플랫폼에 흡수(§3 M4). |
 | **G21** **Engine Sovereignty Pivot (v2)** | **v2** | **open (M1·M3·M2·M5·M6·M4·M2R R&D 전부 landed; 남은=외부 audit 펌 + 프로덕션 MPC ceremony 거버넌스 + cutover)** | upstream gnark v0.15 + 독자 Poseidon2(BN254 ready) + GPU + 독자 audit. **M2R Poseidon2 arity-적응 landed(2026-06-23)**: M2 rate-1 MD 회귀 수정(B-full = Merkle Compress + 단일 width-16 SAFE sponge), permutation upstream 재사용, t4 cap50/u8 986,919→492,411(−50.1%, 원조 −4.6% 하회), 4모델 full smoke green(`docs/M2R_POSEIDON2_ARITY.md`). **M4 GPU 통합 landed + EC2 검증(2026-06-23)**: deprecated WithIcicleAcceleration → upstream v0.15 accelerated/icicle 별도 백엔드 재배선(NewProvingKey+Prove seam, pk 임베드→.pk 불변, R13 fork-벤더 소멸). EC2 L4 실측: -tags icicle 빌드+GPU prove+verify OK, **prover-phase(warm) 5.13×@7M = R13 5.18×@4.4M 동일**(가속 보존), overall 3.41×, `-curve=all` 필요(`docs/M4_GPU.md`). **M6 독자 audit(readiness) landed(2026-06-23)**: audit scope manifest + soundness dossier + full-batch tamper fixture(t1 P1격리+경계/P2/binding, t3 P3 sentinel/haircut-≤; M3 §6 잔여 닫음). 외부 audit 펌 engagement + 프로덕션 MPC ceremony = 거버넌스(별도)(`docs/M6_AUDIT.md`). **M5 ceremony 리허설 landed(2026-06-23)**: 4모델 재-setup+full smoke roundtrip green, r1cs 회로정체성 manifest, 프로덕션 MPC ceremony 는 별도(`docs/M5_CEREMONY.md`). **M2 브랜치 landed(2026-06-23)**: 원조 Poseidon → upstream Poseidon2(host+circuit), 해시 정체성 변경(→M5), host==circuit 실증, 4모델 e2e green (`docs/M2_POSEIDON2.md`). **M1 브랜치 landed(2026-06-22)**: upstream gnark v0.15.0/gnark-crypto v0.20.1 이전 완료, 원조 Poseidon vendor(해시 정체성 보존), `*NOp`→sovereign helper, build/vet/test+4모델 e2e green (`docs/M1_MIGRATION_PLAN.md`). **M3 브랜치 landed(2026-06-22)**: 비교 재정식화 t4 −59.7%(목표 57.3% 초과), soundness 테스트+4모델 e2e green (`docs/M3_REFORMULATION.md`). **M0 de-risk(2026-06-22)**: Poseidon2-GKR(M3) **보류**(상한 ≤15%, 고정비 1-10M 상쇄, BN254 미성숙) → **비교 재정식화**(~46-57% 실측, 패턴 soundness 실증)로 COGS 레버 교체. 분해 불가(Poseidon 갭) 유지. cutover = `min(보안부채, prove-COGS deal-block)`. 상세 `docs/M0_DERISK_REPORT.md`. |
-| **G22** **Alpha Extensibility / External Module Distribution (v2)** | **v2** | **메커니즘 closed (S1~S4 landed; S5 거버넌스 doc만 잔여)** | 운영자가 base 회로 무수정으로 alpha 모듈을 **외부 repo 에서 작성·합성·주입**. ✅S1(last-mile 배선)·✅S2(`ComposeModules`)·✅S3(SDK 표면=G3)·✅S3b/S3c(witness·verify)·✅**S4**(외부 distribution: 레퍼런스 `examples/zkpor-alpha/` — 코어 밖 모듈이 `init()` 로 4모델 registry 자가등록 + distribution main 의 blank-import 로 컴파일-인 + `keygen.Run` 이 registry 로 resolve→회로 합성; **코어 0 변경**; seam_test = registry+compile-delta(+187)+full keygen.Run; `docs/02 §6.2` lock versioned 갱신)·🟡S5(ceremony 매트릭스). **동적 로딩(.so) 거부 lock 유지** — 확장은 모듈 거주지(in-repo→외부-repo)뿐. **G3·G16 하위 closure 완료**. 단일 소유(BetweenBits=회로·키) → 외부 repo = 신뢰격리 아닌 frozen-코어 byte-stability/릴리스 분리. 실제 외부 repo·원격 배포는 별도 거버넌스(엔진 모듈경로가 v1 라인 `zk-pos-ext` → v2 버전핀에 rename/`replace`/publish + `GOPRIVATE` 선결). `docs/M8_ALPHA_EXTENSIBILITY.md`. |
+| **G22** **Alpha Extensibility / External Module Distribution (v2)** | **v2** | **closed (S1~S5 landed; 거버넌스 실행만 외부)** | 운영자가 base 회로 무수정으로 alpha 모듈을 **외부 repo 에서 작성·합성·주입**. ✅S1(last-mile 배선)·✅S2(`ComposeModules`)·✅S3(SDK 표면=G3)·✅S3b/S3c(witness·verify)·✅**S4**(외부 distribution: 레퍼런스 `examples/zkpor-alpha/` — 코어 밖 모듈이 `init()` 로 4모델 registry 자가등록 + distribution main 의 blank-import 로 컴파일-인 + `keygen.Run` 이 registry 로 resolve→회로 합성; **코어 0 변경**; seam_test = registry+compile-delta(+187)+full keygen.Run; `docs/02 §6.2` lock versioned 갱신)·✅**S5**(ceremony 매트릭스 `docs/M8_CEREMONY_MATRIX.md`: 키 정체성 4축 + capacity-not-in-name·composite-set 함정 + M7 신뢰모드 매핑 + 사전계산 거버넌스 프로세스 6단계 + composite invariant 훅). **동적 로딩(.so) 거부 lock 유지** — 확장은 모듈 거주지(in-repo→외부-repo)뿐. **G3·G16 하위 closure 완료**. 단일 소유(BetweenBits=회로·키) → 외부 repo = 신뢰격리 아닌 frozen-코어 byte-stability/릴리스 분리. **잔여=거버넌스 실행(코드 아님)**: 실제 외부 repo·원격 배포(엔진 모듈경로가 v1 라인 `zk-pos-ext` → v2 버전핀에 rename/`replace`/publish + `GOPRIVATE` 선결) + 분산 production MPC ceremony 실행(G21 공유). `docs/M8_ALPHA_EXTENSIBILITY.md`. |
 
 ### Gate → Track
 ```text
@@ -234,5 +237,5 @@ G14      --> 첫 customer SLA (v1 Track 1)
 G20      --> 첫 operator-enforced 정책 고객 (v1 Track 1, B-wire 2-items)
 G15      --> superseded → G21 (v2)
 G21      --> v2 분리 fork. R&D 지금 시작, cutover 트리거-게이트.
-G22      --> v2 알파 확장성(M8). 설계 doc-first, 코드 슬라이스 S1~S4.
+G22      --> v2 알파 확장성(M8) = closed. S1~S5 landed; 거버넌스 실행만 외부(G21 공유).
 ```

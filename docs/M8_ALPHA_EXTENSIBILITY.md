@@ -1,6 +1,6 @@
 # M8 — Alpha extensibility: external module SDK + composition wiring
 
-**시점**: 2026-06-24 (설계) → 2026-06-26 (S4 landed) · **상태**: 🟢 **대부분 landed (S1·S2·S3·S3b·S3c·S4); S5(ceremony 매트릭스 doc)만 잔여** · **게이트**: `PRODUCTION_ROADMAP.md §5` **G22** (메커니즘 closure), 하위로 **G3**(ConstraintModule API freeze)·**G16**(composition process) 닫음 · **브랜치**: `v2/m8-alpha-extensibility`
+**시점**: 2026-06-24 (설계) → 2026-06-26 (S4·S5 landed) · **상태**: ✅ **landed — S1~S5 전부; G22 closed** (거버넌스 *실행*=분산 MPC·외부 repo 배포만 외부) · **게이트**: `PRODUCTION_ROADMAP.md §5` **G22** (closed), 하위로 **G3**(ConstraintModule API freeze)·**G16**(composition process) 닫음 · **브랜치**: `v2/m8-alpha-extensibility`
 **선행**: registry 패턴(§6.2, G17, landed), R12-E 포트 역전(`pkg/*` Run importable), M7(ceremony 도구 — 조합별 키)
 
 > 이 문서는 **설계 lock 후보**다. 코드가 landing 할 때 §6.2/§7/§8 의 architecture lock 이 본 문서 기준으로 versioned-change 된다(§9). 현재는 방향·표면·슬라이스만 확정.
@@ -204,6 +204,12 @@ repo: zk-pos-ext (코어)            repo: zkpor-alpha (빌드 타깃)
 - M7 의 단독/MPC 두 모드가 그대로 alpha 키에도 적용(provenance sidecar 가 (model,module) 기록).
 - 후보 조합이 많을 때 **어느 조합을 미리 ceremony 해둘지** = 운영 시점 결정(§8 미lock 항목 — M8 이 닫지 않음, 거버넌스).
 
+> **S5 (landed, `docs/M8_CEREMONY_MATRIX.md`)**: 위 ceremony 함의를 **키 거버넌스
+> 매트릭스**로 확장 — 키 정체성 4축(+capacity-not-in-name·composite-set 함정),
+> 네이밍·산출물, 매트릭스 폭발 경계(가능공간 vs pull-약정 셀), M7 신뢰모드 매핑,
+> 사전계산 거버넌스 *프로세스*(6단계), composite invariant 훅(G16) 을 lock. 실제
+> 분산 MPC *실행* 과 구체 *목록* 은 거버넌스(G21 공유 잔여).
+
 ## 7. 슬라이스 / 진행
 
 | # | 슬라이스 | 닫는 것 | 상태 |
@@ -214,7 +220,7 @@ repo: zk-pos-ext (코어)            repo: zkpor-alpha (빌드 타깃)
 | **S3b** | **AlphaInputs 실배선** — 회로 메커니즘 ✅ + sidecar 파서/projection ✅ + 모델별 witness 배선(S3b-2b) ✅ | — | ✅ **landed** (`7a77f03`+`d547776`+`d056677`) |
 | **S3c** | **public-input verify 배선** — 프로버 self-verify(A1)·독립 verifier 재투영(A2)에 `Alpha.Public` 공급 + `Specialize.Shape` forwarding | — | ✅ **landed** (`4187c1f`) |
 | **S4** | **외부 repo distribution** (distribution main 컨벤션 + blank-import seam + `docs/02 §6.2` lock 갱신 + 레퍼런스 `examples/zkpor-alpha/`) | **G22** | ✅ **landed** (2026-06-26) |
-| S5 | **ceremony 매트릭스 doc** (조합별 키 governance, M7 재사용) | 거버넌스 | 🟡 계획(문서) |
+| S5 | **ceremony 매트릭스 doc** (조합별 키 governance, M7 재사용) → `docs/M8_CEREMONY_MATRIX.md` | 거버넌스 | ✅ **landed** (2026-06-26) |
 
 의존: **S1 이 키스톤** — 단일 모듈만으로도 가치(noop→실 모듈), 없으면 S2~S4 무의미. S2/S3 는 S1 후 병렬 가능. S4 는 S3(안정 표면) 선행.
 
@@ -234,6 +240,15 @@ repo: zk-pos-ext (코어)            repo: zkpor-alpha (빌드 타깃)
 - 2026-06-24 — **S3b-2 파서/projection core landed**(`d547776`): `core/snapshot/alphasidecar` — `Parse`(manifest+values EAV, cross-invariant 강제) + `Project`(moduleID·Shape·accountIDs·nbAssets → `alpha.AlphaInputs` *big.Int 값). scope→slot(snapshot→Public/account→PerUser/asset→PerAsset), scope 내 field_name 정렬 = 결정적 순서. account_asset 미지원(슬롯 없음). 4 테스트 green. **잔여 S3b-2b**: pkg/witness가 sidecar opener를 열어 witness_runner→buildBatch→`BatchCreateUserWitness.Alpha`→serialize→`SetBatchCreateUserCircuitWitness`(.Alpha)로 Project 결과를 흘리는 모델별(4) 기계적 배선 + 등록 데모 모듈/프로파일/sidecar 픽스처로 end-to-end prove.
 - 2026-06-24 — **S3b 전제: t4 디버그 cruft 제거**. "왜 t4만 라인-시프트에 r1cs가 변하나" 추적 → t4 회로에 디버그 `api.Println` 2줄이 남아 gnark이 소스 `file:line` `LogEntry`를 r1cs에 박고 있었음(t1/t2/t3=Println 0 → 본래 무감각). 제거(**제약 0개 변화**, cons/pub/sec/int 불변) → t4 매니페스트 `0653318e…`→`85cda088…` **1회 재기준화**(M2R §9.1). 라인-무감각 실증(더미 라인 추가→해시 불변). 결과: **이후 S3b struct 필드 추가가 어느 모델의 no-extension 해시도 안 바꿈** → S3의 `spec.NoAlpha` 방어트릭의 근본 원인 해소.
 - 2026-06-25 — **S3b-2b 모델별 witness 배선 + e2e landed**(`d056677`): gob-safe 호스트 carrier `alpha.Values`(`*big.Int`) + `MakeValues`/`IsEmpty`/`Assign` 신설, `alphasidecar.Project`→`Values` 전환 + nil-safe `Plan{Sidecar,ModuleID,Shape}`(자기입력 있는데 sidecar 없으면 에러). 4모델: `BatchCreateUserWitness.Alpha`(gob 운반) + 회로 `SetBatchCreateUserCircuitWitness`가 `Assign()` 매핑; `witness_runner`가 `AlphaPlan`을 `buildBatch`로 스레딩해 batch별 투영(account subject=`hex(AccountID)`, asset=`0..cap-1`). `pkg/witness`가 profile 모듈 지정 시 snapshot opener에서 sidecar 파싱→모델별 Shape 해석→Plan 주입. **moduleID="" → nil Plan → no-extension 정체성 불변**(호스트 배선은 r1cs-중립). t1 e2e(`alpha_e2e_test.go`): sidecar limit=42→prove+verify, 43→IsSolved 거부, +1 제약(base 134958→134959). gob 라운드트립이 populated Alpha 보존 실증. **잔여(S3b-2b 범위 외)**: PerUser/PerAsset private 입력 회로 e2e(투영은 alphasidecar 단위테스트 커버), 단독 verifier RunBatch 통합(smoke.sh).
+- 2026-06-26 — **S5 ceremony 매트릭스 doc landed** → `docs/M8_CEREMONY_MATRIX.md`. 알파가
+  trusted-setup 키를 조합 폭발시키는 문제를 거버넌스 매트릭스로 lock: 키 정체성 4축(model ×
+  module-or-composite × asset_capacity × batch_shape) + 함정 둘(capacity 가 `StandardKeyName`
+  에 미인코딩 → 다운스트림 동일 capacity 필수; composite = 멤버집합이 정체성, 인자순서 무관) ·
+  네이밍/산출물(`<stem>.{pk,vk,r1cs,setup.json}`) · 매트릭스 폭발 경계(가능공간 `2^N` vs
+  pull-약정 셀 = 단일소유·deal-driven) · M7 신뢰모드 매핑(single/ceremony-rehearsal/ceremony,
+  sidecar 3-mode 가 셀별 신뢰 기록) · 사전계산 거버넌스 *프로세스* 6단계(pull 트리거→셀 등록→
+  리허설 게이트→composite 검토→앵커 확인→on-demand fallback) · composite invariant 훅(G16).
+  **실제 분산 MPC 실행 + 구체 약정 목록 = 거버넌스(G21 공유)**. → **M8 S1~S5 전부 landed, G22 closed.**
 - 2026-06-26 — **S4 외부 repo distribution landed**: 신규 트리 `examples/zkpor-alpha/`
   = 외부 distribution repo 의 in-repo 대역. `alphamodules/regulatorcap.go`(universal
   모듈 `acme.regulator_daily_cap_v1` — own `Public[0]`=per-user debt cap, `UniversalBase`

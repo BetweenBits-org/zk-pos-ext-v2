@@ -59,7 +59,7 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
           sidecar(`core/setupmeta`, 3-mode, r1cs_sha=manifest 앵커). de-risk 게이트 green
           (다자 키가 prove+verify·거짓거부). own-Phase1 느림→PoT 재사용은 다음 슬라이스.
           분산 운영(실제 다자·공개 beacon·transcript)은 거버넌스. `docs/M7_CEREMONY_TOOLING.md`.
-  → M8 알파 확장성 (외부 모듈 SDK)  🟡 대부분 landed (`v2/m8-alpha-extensibility`, M7/main 위, 미merge)
+  → M8 알파 확장성 (외부 모듈 SDK)  🟢 landed — S1~S5 전부, G22 closed (`v2/m8-alpha-extensibility`, M7/main 위, 미merge)
         — 주권(G21·COGS)과 직교한 확장성 축(게이트 G22). 운영자가 base 회로(t1~t4)
           무수정으로 customer/regulator 추가 제약(alpha)을 작성·합성·주입.
           ✅ S1 last-mile 배선(`NewCircuit`+moduleID; empty면 b.module=nil) + t2/t3 registry 대칭.
@@ -75,12 +75,14 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
              (universal 모듈 `acme.regulator_daily_cap_v1` 4모델 자가등록 + `cmd/zkpor-keygen`
              한-줄 blank-import + seam_test). 시밍 증명: registry 4모델 + compile-delta
              base 134958→+187 + full keygen.Run 산출물. **코어 0 변경**. `docs/02 §6.2` lock 갱신.
-          🟡 잔여 S5(ceremony 매트릭스 doc)만.
+          ✅ S5 ceremony 매트릭스 doc(`docs/M8_CEREMONY_MATRIX.md`): 키 정체성 4축 +
+             capacity-not-in-name·composite-set 함정 + M7 신뢰모드 매핑 + 사전계산 거버넌스
+             프로세스 6단계 + composite invariant 훅(G16). → **M8 S1~S5 전부 landed, G22 closed.**
           r1cs 정체성 no-extension 4모델 보존(호스트 배선 r1cs-중립; t4 Println cruft 제거 `85cda088`).
           `docs/M8_ALPHA_EXTENSIBILITY.md`.
 ```
 
-## Current State (2026-06-26 — M1·M3·M2·M5·M6·M4·M2R·M7 landed; **M8 알파 확장성 대부분 landed**(S1·S2·S3·S3b·S3b-2·S3b-2b·S3c·**S4**; **S5만 잔여**))
+## Current State (2026-06-26 — M1·M3·M2·M5·M6·M4·M2R·M7 landed; **M8 알파 확장성 landed**(S1~S5 전부, **G22 closed**; 거버넌스 실행=분산 MPC·외부 repo 배포만 외부))
 
 - **M0 de-risk 완료** (커밋 `16758c2` + roadmap 반영): spike A/B/C. 결론 —
   M3(Poseidon2-GKR) 보류, M2(BN254 Poseidon2) 유지, **비교 재정식화**(46-57%
@@ -164,10 +166,10 @@ ceremony-rehearsal/ceremony, r1cs_sha=manifest 앵커). `cmd/ceremony` shim(keyg
 리허설(M5 단독의 다자판); own-Phase1 실 shape 느림→**PoT 재사용**이 다음. 분산 운영(실제
 다자·공개 beacon·transcript·attestation)은 거버넌스. `docs/M7_CEREMONY_TOOLING.md`.
 
-### M8 알파 확장성 (외부 모듈 SDK) = 대부분 landed (브랜치 `v2/m8-alpha-extensibility`, 미merge)
+### M8 알파 확장성 (외부 모듈 SDK) = landed (S1~S5 전부, G22 closed; 브랜치 `v2/m8-alpha-extensibility`, 미merge)
 주권(G21)과 직교한 **확장성** 축(신규 게이트 **G22**). 운영자가 base 회로 무수정으로
 customer/regulator alpha 제약을 작성·합성·주입. 설계 = `docs/M8_ALPHA_EXTENSIBILITY.md`
-(§3 = 2축 모듈 모델 lock). **build/vet/test 전부 green.** S4 landed → **S5(ceremony 매트릭스 doc)만 잔여.**
+(§3 = 2축 모듈 모델 lock). **build/vet/test 전부 green.** S1~S5 전부 landed(S4=`examples/zkpor-alpha/` distribution 시밍; S5=`docs/M8_CEREMONY_MATRIX.md` 키 거버넌스). **G22 closed** — 거버넌스 실행(분산 MPC·실제 외부 repo 배포)만 외부.
 - ✅ **S1**(`d82a029`): keygen `NewCircuit(+moduleID)` 배선(empty면 `b.module=nil` 유지 →
   no-extension 무변경; non-empty면 `host.NewConstraintModule`→`SetConstraintModule`).
   **발견**: prover 등은 keygen r1cs 소비(회로 재compile 안 함) → S1=keygen-only. t2/t3 host
@@ -202,8 +204,13 @@ customer/regulator alpha 제약을 작성·합성·주입. 설계 = `docs/M8_ALP
   compile-delta **base 134958→135145(+187)** / full `keygen.Run` 산출물(module id 인코딩).
   **코어 0 변경**(no-extension 정체성 보존). `docs/02 §6.2` lock versioned 갱신.
   실제 외부 repo·원격 배포 = 별도 거버넌스(모듈경로/`GOPRIVATE` 선결, README).
-- 🟡 **잔여**: **S5**(ceremony 매트릭스 doc) · (S3b-2b 범위 외: PerUser/PerAsset private 입력
-  회로 e2e — 투영은 alphasidecar 단위테스트 커버; 단독 verifier RunBatch 통합 = smoke.sh).
+- ✅ **S5 ceremony 매트릭스 doc**(2026-06-26) → `docs/M8_CEREMONY_MATRIX.md`: 키 정체성 4축
+  (model×module-or-composite×capacity×shape) + 함정(capacity 키 이름 미인코딩·composite=멤버집합)
+  + M7 신뢰모드(single/rehearsal/ceremony) 매핑 + 사전계산 거버넌스 프로세스 6단계(pull-driven)
+  + composite invariant 훅(G16). 실제 분산 MPC 실행·구체 약정 목록 = 거버넌스(G21 공유).
+- 🟡 **잔여(거버넌스/외부, M8 코드 아님)**: 실제 외부 repo 생성·원격 배포(모듈경로/`GOPRIVATE` 선결) ·
+  분산 production MPC ceremony 실행 · (S3b-2b 범위 외: PerUser/PerAsset private 입력 회로 e2e —
+  투영은 alphasidecar 단위테스트 커버; 단독 verifier RunBatch 통합 = smoke.sh).
 
 ### ✅ M2-revision (Poseidon2 rate-1 회귀 수정) = landed (B-full)
 M4 part-B 에서 발견한 회귀(M2 가 Poseidon2 를 gnark 기본 width-2 rate-1 MD 로 깔아 입력당
