@@ -1,6 +1,6 @@
-# M8 — Alpha extensibility: external module SDK + composition wiring (설계)
+# M8 — Alpha extensibility: external module SDK + composition wiring
 
-**시점**: 2026-06-24 · **상태**: 🟡 **설계 (doc-first; 코드 미착수)** · **게이트**: `PRODUCTION_ROADMAP.md §5` **G22** (신설), 하위로 **G3**(ConstraintModule API freeze)·**G16**(composition process) 닫음 · **브랜치**: `v2/m8-alpha-extensibility` (계획, 미생성)
+**시점**: 2026-06-24 (설계) → 2026-06-26 (S4 landed) · **상태**: 🟢 **대부분 landed (S1·S2·S3·S3b·S3c·S4); S5(ceremony 매트릭스 doc)만 잔여** · **게이트**: `PRODUCTION_ROADMAP.md §5` **G22** (메커니즘 closure), 하위로 **G3**(ConstraintModule API freeze)·**G16**(composition process) 닫음 · **브랜치**: `v2/m8-alpha-extensibility`
 **선행**: registry 패턴(§6.2, G17, landed), R12-E 포트 역전(`pkg/*` Run importable), M7(ceremony 도구 — 조합별 키)
 
 > 이 문서는 **설계 lock 후보**다. 코드가 landing 할 때 §6.2/§7/§8 의 architecture lock 이 본 문서 기준으로 versioned-change 된다(§9). 현재는 방향·표면·슬라이스만 확정.
@@ -36,7 +36,7 @@
 | **last-mile 배선 없음** | `keygenShape → NewCircuit(model, s, cap)` 가 **bare 회로**만 생성. `SetConstraintModule`/`NewConstraintModule` 호출자가 `pkg/` 에 0개. `prof.Constraint.Module` 은 **키 이름**에만 흐름. → 등록해도 회로에 안 붙음 | **S1** |
 | **ComposeModules 미구현** | 단수 슬롯 → 복수(alpha+beta) 불가. 합성 코드 부재(§2.3 R5+ 계획만) | **S2** |
 | **SDK 표면 미확정** | 외부 repo 가 import 할 안정 계약 미정(G3 deferred) | **S3** |
-| **외부 repo 컨벤션 부재** | distribution main·blank-import seam·빌드 절차 미정. §6.2 는 in-repo 가정 | **S4** |
+| ✅ ~~**외부 repo 컨벤션 부재**~~ | **S4 landed**: distribution main 컨벤션 + blank-import 시밍 + 레퍼런스(`examples/zkpor-alpha/`) + `docs/02 §6.2` lock 갱신 | **S4** |
 
 ## 2. 타깃 아키텍처
 
@@ -156,7 +156,17 @@ model-typed 라 composite 도 모델별일 가능성(T4 composite 는 T4 ctx) �
 
 **G16 process**(§7 방향 lock 구체화): 합성 등록(=새 `.vk` ceremony) 전 **invariant 충돌 검토** 의무. 각 모듈 doc 에 assumed invariants 명시 → composite 등록 전 reviewer 가 호환성 체크(예: `business.spot_only_v1` 의 "debt 없음" 전제 vs debt-collateral assert 모듈 = unsat risk). 첫 multi-module customer 시 reviewer-who/where/fail-mode 확정.
 
-## 5. 외부 repo distribution 패턴 (S4 → G22)
+## 5. 외부 repo distribution 패턴 (S4 → G22) — ✅ landed (2026-06-26)
+
+**레퍼런스 = `examples/zkpor-alpha/`** (in-repo 대역; build+test 로 시밍 실증).
+구성: `alphamodules/regulatorcap.go`(universal 모듈 `acme.regulator_daily_cap_v1`,
+own public input + `UniversalBase` 읽기, `init()` 가 4모델 전부에 `Specialize`
+자가등록) · `cmd/zkpor-keygen/main.go`(코어 `cmd/keygen` 사실상 복제 + **한 줄**
+blank-import) · `profile/regulator_cap.toml` · `alphamodules/seam_test.go`. **시밍
+증명**(`go test`): import → 4모델 registry 채워짐 + `NewConstraintModule` 4모델
+resolve + Shape 전달 / `keygen.NewCircuit` compile-delta(base 134958 → +module
+135145, **+187 제약**) / full `keygen.Run` → `.pk/.vk/.r1cs/.setup.json`(전부
+module id 인코딩). **코어 파일 0 변경** → no-extension 4모델 정체성 보존.
 
 R12-E 덕분에 `pkg/*` Run 이 이미 importable → 외부 repo 가 자기 main 작성 가능.
 
@@ -180,6 +190,13 @@ repo: zk-pos-ext (코어)            repo: zkpor-alpha (빌드 타깃)
 - 빌드/릴리스가 2 repo 걸침(바이너리는 B 에서 산출).
 - 코어 e2e 는 noop 까지만, alpha 테스트는 B.
 
+**S4 스코프 구분**: landed 분(=메커니즘·컨벤션·레퍼런스)은 in-repo `examples/`
+로 실증해 G22 *메커니즘* 을 닫는다. **실제 외부 repo 생성·원격 배포는 별도
+거버넌스 단계**(S4 필수 아님) — 선결조건 둘이 남는다: ① 엔진 모듈 경로가
+`github.com/BetweenBits-org/zk-pos-ext`(v1 라인)이라 v2(private `…-v2`)를
+버전핀하려면 모듈경로 rename/`replace`/publish 전략 필요; ② v2 private →
+빌드 측 `GOPRIVATE`+인증. (상세 = `examples/zkpor-alpha/README.md`.)
+
 ## 6. ceremony 함의 (M7 도구 재사용)
 
 각 `(model, module-or-composite, asset_capacity, batch_shape)` tuple = 별도 trusted setup(§6.1). non-nil/non-noop 모듈은 R1CS 를 바꿔 키를 fork. `StandardKeyName` 이 이미 module 을 키에 인코딩.
@@ -196,7 +213,7 @@ repo: zk-pos-ext (코어)            repo: zkpor-alpha (빌드 타깃)
 | **S3** | **SDK 표면 — 2축 모델** (`AlphaInputs` + `BaseView{Universal\|Model}` + `specialize` 어댑터; §3) | **G3** | ✅ **landed** (`5ce9162`) |
 | **S3b** | **AlphaInputs 실배선** — 회로 메커니즘 ✅ + sidecar 파서/projection ✅ + 모델별 witness 배선(S3b-2b) ✅ | — | ✅ **landed** (`7a77f03`+`d547776`+`d056677`) |
 | **S3c** | **public-input verify 배선** — 프로버 self-verify(A1)·독립 verifier 재투영(A2)에 `Alpha.Public` 공급 + `Specialize.Shape` forwarding | — | ✅ **landed** (`4187c1f`) |
-| **S4** | **외부 repo distribution** (distribution main 컨벤션 + blank-import seam + §6.2 갱신 + 레퍼런스 외부 repo) | **G22** | 🟡 계획 |
+| **S4** | **외부 repo distribution** (distribution main 컨벤션 + blank-import seam + `docs/02 §6.2` lock 갱신 + 레퍼런스 `examples/zkpor-alpha/`) | **G22** | ✅ **landed** (2026-06-26) |
 | S5 | **ceremony 매트릭스 doc** (조합별 키 governance, M7 재사용) | 거버넌스 | 🟡 계획(문서) |
 
 의존: **S1 이 키스톤** — 단일 모듈만으로도 가치(noop→실 모듈), 없으면 S2~S4 무의미. S2/S3 는 S1 후 병렬 가능. S4 는 S3(안정 표면) 선행.
@@ -217,4 +234,19 @@ repo: zk-pos-ext (코어)            repo: zkpor-alpha (빌드 타깃)
 - 2026-06-24 — **S3b-2 파서/projection core landed**(`d547776`): `core/snapshot/alphasidecar` — `Parse`(manifest+values EAV, cross-invariant 강제) + `Project`(moduleID·Shape·accountIDs·nbAssets → `alpha.AlphaInputs` *big.Int 값). scope→slot(snapshot→Public/account→PerUser/asset→PerAsset), scope 내 field_name 정렬 = 결정적 순서. account_asset 미지원(슬롯 없음). 4 테스트 green. **잔여 S3b-2b**: pkg/witness가 sidecar opener를 열어 witness_runner→buildBatch→`BatchCreateUserWitness.Alpha`→serialize→`SetBatchCreateUserCircuitWitness`(.Alpha)로 Project 결과를 흘리는 모델별(4) 기계적 배선 + 등록 데모 모듈/프로파일/sidecar 픽스처로 end-to-end prove.
 - 2026-06-24 — **S3b 전제: t4 디버그 cruft 제거**. "왜 t4만 라인-시프트에 r1cs가 변하나" 추적 → t4 회로에 디버그 `api.Println` 2줄이 남아 gnark이 소스 `file:line` `LogEntry`를 r1cs에 박고 있었음(t1/t2/t3=Println 0 → 본래 무감각). 제거(**제약 0개 변화**, cons/pub/sec/int 불변) → t4 매니페스트 `0653318e…`→`85cda088…` **1회 재기준화**(M2R §9.1). 라인-무감각 실증(더미 라인 추가→해시 불변). 결과: **이후 S3b struct 필드 추가가 어느 모델의 no-extension 해시도 안 바꿈** → S3의 `spec.NoAlpha` 방어트릭의 근본 원인 해소.
 - 2026-06-25 — **S3b-2b 모델별 witness 배선 + e2e landed**(`d056677`): gob-safe 호스트 carrier `alpha.Values`(`*big.Int`) + `MakeValues`/`IsEmpty`/`Assign` 신설, `alphasidecar.Project`→`Values` 전환 + nil-safe `Plan{Sidecar,ModuleID,Shape}`(자기입력 있는데 sidecar 없으면 에러). 4모델: `BatchCreateUserWitness.Alpha`(gob 운반) + 회로 `SetBatchCreateUserCircuitWitness`가 `Assign()` 매핑; `witness_runner`가 `AlphaPlan`을 `buildBatch`로 스레딩해 batch별 투영(account subject=`hex(AccountID)`, asset=`0..cap-1`). `pkg/witness`가 profile 모듈 지정 시 snapshot opener에서 sidecar 파싱→모델별 Shape 해석→Plan 주입. **moduleID="" → nil Plan → no-extension 정체성 불변**(호스트 배선은 r1cs-중립). t1 e2e(`alpha_e2e_test.go`): sidecar limit=42→prove+verify, 43→IsSolved 거부, +1 제약(base 134958→134959). gob 라운드트립이 populated Alpha 보존 실증. **잔여(S3b-2b 범위 외)**: PerUser/PerAsset private 입력 회로 e2e(투영은 alphasidecar 단위테스트 커버), 단독 verifier RunBatch 통합(smoke.sh).
+- 2026-06-26 — **S4 외부 repo distribution landed**: 신규 트리 `examples/zkpor-alpha/`
+  = 외부 distribution repo 의 in-repo 대역. `alphamodules/regulatorcap.go`(universal
+  모듈 `acme.regulator_daily_cap_v1` — own `Public[0]`=per-user debt cap, `UniversalBase`
+  로 `UserTotalDebt` 읽어 `debt ≤ cap` rangecheck = add-only·read-only; `init()` 가
+  4모델 `host.Specialize`+`RegisterConstraintModule` 자가등록) + `cmd/zkpor-keygen/main.go`
+  (코어 `cmd/keygen` 복제 + **한 줄** blank-import) + `profile/regulator_cap.toml`
+  (cap5/5_10) + `alphamodules/seam_test.go`. **시밍 증명**: (always) 4모델 registry
+  포함 + `NewConstraintModule` resolve + `alpha.Shaped` Shape 전달 / (always)
+  `keygen.NewCircuit` compile-delta **base 134958 → +module 135145(+187)** = 프로덕션
+  keygen 경로(registry→Specialize→SetConstraintModule)가 실제 회로에 합성 / (!short)
+  full `keygen.Run` → `.pk/.vk/.r1cs/.setup.json` 산출(전부 module id 인코딩, mode=single).
+  `docs/02 §6.2` lock 을 versioned 갱신(in-repo→외부-repo, .so 거부 유지). **코어 파일
+  0 변경** → no-extension 4모델 정체성 보존(`examples/` 를 코어가 미import). **S4 스코프
+  구분**: in-repo 레퍼런스로 G22 *메커니즘* closure; 실제 외부 repo 생성·원격 배포는
+  별도 거버넌스(모듈경로/`GOPRIVATE` 선결 — `examples/zkpor-alpha/README.md`). **잔여 = S5**.
 - 2026-06-25 — **S3c public-input verify 배선 landed**(`4187c1f`): 작성 중 발견 — `AlphaInputs.Public`은 회로 **public input**(§4 param-as-public-input)이라 prove의 self-verify와 독립 verify **모두** 값 공급 필요. enabler: `NewVerifyBatchCreateUserCircuit(commitment, alpha.Values)`(4 circuit, empty→정체성 불변). **A1**(프로버 self-verify): `DecodeAndProve`가 `witnessForCircuit.Alpha`를 내부 `groth16.Verify`에 공급 → public-input 모듈에서 **프로덕션 prove 정상**(이전엔 self-verify 실패). e2e가 `DecodeAndProve` 경로로 실증. **A2**(독립 verifier): `verifier.Options.AlphaSidecar`로 public params 재투영(snapshot-scope→배치무관, 1회) → `NewVerifyPublicWitness(commitment, alpha)`; `dispatchModuleShape`가 host registry로 Shape 해석; `cmd/verifier`가 `profile.snapshot.user_data_dir`를 `osvfs.Dir`로 래핑(새 flag 불필요). **4b**: `Specialize.Shape()` forwarding(4 host) — universal `alpha.Shaped` 모듈의 Shape가 Specialize 통과 → keygen이 universal 자기입력 모듈 sizing(이전엔 silent 유실). `TestSpecialize_*` green.

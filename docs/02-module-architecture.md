@@ -252,12 +252,17 @@ tests, doc.go) + customer.toml 만 남음. 신규 customer 추가 비용 = toml
 동적 로딩은 채택 안 함 (버전 깨짐 risk). 새 module / 새 connector 추가
 = engine PR + 빌드.
 
-> **M8 (설계중, `docs/M8_ALPHA_EXTENSIBILITY.md` / G22)**: 이 "engine PR
-> + 빌드" 가정을 **모듈 거주지** 측면에서 versioned 확장 — alpha 모듈이
-> 별도 repo 에 살고 **엔진을 버전-고정 의존성**으로 끌어와 distribution
-> repo 에서 컴파일-인. *동적 로딩 거부 lock 은 유지*(여전히 빌드타임).
-> last-mile 배선(`NewConstraintModule`→`SetConstraintModule`)·`ComposeModules`·
-> SDK 표면 freeze 가 M8 슬라이스. 본 lock 의 실제 갱신은 M8 landing 시(§9).
+> **M8 (landed, `docs/M8_ALPHA_EXTENSIBILITY.md` / G22)**: 위 "새 module
+> 추가 = engine PR + 빌드" 가정이 **모듈 거주지** 측면에서 versioned 확장
+> 으로 갱신됨 — alpha 모듈은 별도 repo(=별도 Go 모듈)에 살고 **엔진을
+> 버전-고정 의존성**으로 끌어와, 그 repo 의 distribution main 들이 모듈
+> 패키지를 **blank-import** 하여 컴파일-인한다. blank-import 가 모듈
+> `init()` 을 실행해 per-model registry 를 채우므로 **코어 소스 무수정**.
+> *동적 로딩 거부 lock 은 유지*(여전히 빌드타임 컴파일-인). 확장되는 건
+> *모듈 거주지*(in-repo → 외부-repo)뿐, *로딩 방식* 이 아니다. 레퍼런스
+> = `examples/zkpor-alpha/`(in-repo 대역; production = 별도 repo, 모듈경로/
+> GOPRIVATE 주의는 그 README). last-mile 배선·`ComposeModules`·SDK 표면
+> freeze·distribution 시밍 = M8 슬라이스 S1~S4 (landed).
 
 R8 의 G17 (registry pattern v1 freeze) 가 ID prefix 형식 (`<category>.<id>_v<v>`)
 + 등록 누락 = service-startup panic policy 까지 명시 lock.

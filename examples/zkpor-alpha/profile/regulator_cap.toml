@@ -1,0 +1,52 @@
+# regulator_cap reference profile (M8 S4 — alpha distribution reference).
+#
+# A copy of profile/t1_reference with one change: [constraint].module names
+# the external alpha module acme.regulator_daily_cap_v1 (registered by
+# examples/zkpor-alpha/alphamodules via the distribution main's blank-import).
+# keygen.Run encodes the module into the ceremony key name and composes it
+# onto the base t1 circuit, so this profile's artifacts are a DIFFERENT
+# trusted setup from the noop t1_reference (a (model, module) fork).
+#
+# The shape is smoke-sized (capacity 5, 5_10) so the reference is cheap to
+# build and test; a real profile uses production shapes.
+#
+# Status: synthetic reference, NOT a real customer integration.
+
+[profile]
+name = "regulator_cap"
+model = "t1_simple_margin"
+asset_capacity = 5
+
+[identity]
+scheme = "passthrough_hex_bn254_reduced.v0"
+
+[insolvent]
+action = "drop_and_log.v0"
+
+[constraint]
+# The external alpha module id. Resolved from the per-model host registry,
+# which is populated by the distribution main's blank-import of
+# examples/zkpor-alpha/alphamodules — the core defines only the noop.
+module = "acme.regulator_daily_cap_v1"
+
+[snapshot]
+# keygen does not read snapshot data; the prover/witness path projects the
+# module's own input (the daily cap) from the alpha sidecar
+# (core/snapshot StandardAlphaSchema) addressed under this directory.
+source_type = "t1_standard_csv.v1"
+user_data_dir = "/standard-data/<snapshot_id>"
+snapshot_id = "<set per snapshot>"
+
+[snapshot.format]
+null_values = ["", "NA", "null"]
+
+[[batch_shapes]]
+asset_count_tier = 5
+users_per_batch = 10
+
+[pricing]
+default_price_scale = 100000000        # 1e8
+default_balance_scale = 100000000      # 1e8
+
+[catalog]
+symbols = ["btc", "eth", "usdt", "usdc", "bnb"]
