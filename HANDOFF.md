@@ -89,7 +89,7 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
           core/spec 디커플(depth 파라미터화) + `Account*`→generic; PoL r1cs byte-identical 검증. S2~S5 미착수.
 ```
 
-## Current State (2026-06-30 — M1·M3·M2·M5·M6·M4·M2R·M7·M8 landed(**G22 closed**); **M9 2-기둥 PoR(PoA): S0(게이트 비준)+S1(커널 공식화) landed**(`core/circuit`→`core/kernel`, PoL 4모델 r1cs byte-identical 검증; S2~S5 코드 미착수, 게이트 **G23 open**))
+## Current State (2026-06-30 — M1·M3·M2·M5·M6·M4·M2R·M7·M8 landed(**G22 closed**); **M9 2-기둥 PoR(PoA): S0+S1+S2 landed**(커널 공식화 `core/kernel` + **poa.t1 `core/reserves/t1_simple_reserve` 회로 골격**; PoL 4모델 r1cs byte-identical 유지; S3~S5 미착수, 게이트 **G23 open**))
 
 - **M0 de-risk 완료** (커밋 `16758c2` + roadmap 반영): spike A/B/C. 결론 —
   M3(Poseidon2-GKR) 보류, M2(BN254 Poseidon2) 유지, **비교 재정식화**(46-57%
@@ -236,8 +236,13 @@ customer/regulator alpha 제약을 작성·합성·주입. 설계 = `docs/M8_ALP
   Gate G23·track) + `01`/`02` callout. M8 채택 패턴(D15)과 동일(신규 마일스톤 doc-first).
 - **불변식**: PoL 4모델 r1cs byte-identical(차용 audit lock — S1+ 모든 단계 검증). Do-Not: 가짜
   `L[k]` 욱여넣기(leaf 의미 왜곡)·free-floating new_base(인프라 재사용 상실).
-- 🟡 **잔여(코드 미착수)**: S2 PoA 회로(`core/reserves`: 구성증명+평가+커버리지)→S3 host/snapshot
-  (현금·국고채·RP)→S4 keygen(M7 MPC+M4 GPU 재사용)→S5 e2e+PoA audit scope. (S1 커널 공식화 landed.)
+- ✅ **S2 landed**: `core/reserves/t1_simple_reserve/{spec,circuit}` = poa.t1 회로 골격
+  (`BatchReserveCircuit`: leaf=`Poseidon(CustodianID,Amount,AttestationCommit)`, balanced Merkle fold,
+  커버리지 base `issuance≤Σreserve`, transition-shape `kernel.BatchCommitment`, model-typed ConstraintModule
+  +Context+noop). **NbConstraints=3513, PoA 첫 r1cs `8b121adf…`**(audit-lock 후보), noop zero-cost, PoL t1
+  r1cs `a2958c1b` 불변 확인. 설계 lock = M9 doc §10.
+- 🟡 **잔여(코드 미착수)**: S3 host/snapshot(현금 포지션 파서, witness/prover/verifier)→S4 keygen
+  (`zkpor.t1_simple_reserve.<shape>`, M7 MPC+M4 GPU 재사용)→S5 e2e+PoA audit scope. + 후속: poa.t2(haircut, iMKRW).
 - **S1 상세**: `core/circuit`→`core/kernel`(29 import+alias 정리), `merkle.go` core/spec-free(depth=`len(proofSet)`),
   `IndexToMerkleHelper`/`BatchCommitment` generic. **price/shape는 `core/spec` 유지**(공유 frozen 계약;
   batch_shape=PoL-shaped, PoA는 별도 ReserveShape) — M9 doc §3.3 원안 정정. r1cs 검증: t1 `a2958c1b…` 외 4모델 동일.

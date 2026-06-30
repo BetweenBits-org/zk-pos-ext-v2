@@ -254,7 +254,7 @@ transition 의 두 깊이(poa.t1 스코프는 §10):
 |---|---|---|
 | **S0** ✅ | 게이트 비준 — 본 doc + 로드맵 G23/M9 + 01/02 callout | landed (코드 0) |
 | **S1** ✅ | 커널 공식화 — `merkle.go` core/spec 디커플(depth 파라미터화) + `core/circuit`→`core/kernel` rename + `Account*`→generic 네이밍 (price/shape 는 `core/spec` 유지, §3.3) | landed; **PoL 4모델 r1cs byte-identical 검증** |
-| **S2** | PoA 회로 골격 — **poa.t1 = `core/reserves/t1_simple_reserve/`** (cash 1:1, no haircut): reserveRoot fold + 직접합 + 커버리지(base) + alpha seam + transition-shape statement. **상세 lock = §10** | 신규 회로 (PoL r1cs 무관) |
+| **S2** ✅ | PoA 회로 골격 landed — **poa.t1 = `core/reserves/t1_simple_reserve/`** {spec,circuit}: leaf + reserveRoot fold + 직접합 + 커버리지(base) + alpha seam(noop zero-cost) + transition-shape statement. **NbConstraints=3513, PoA 첫 r1cs `8b121adf…`**; PoL r1cs 불변 확인. 상세 §10 | landed (신규 회로) |
 | **S3** | host/snapshot — 준비금 스냅샷 파서(현금·국고채·RP), witness/prover/verifier | 신규 host (Groth16 배선 재사용) |
 | **S4** | ceremony/keygen — reserve shape keygen, 키네이밍 `zkpor.reserve.<…>`, M7 MPC + M4 GPU 재사용 | keygen 확장 |
 | **S5** | e2e + manifest — PoA prove/verify smoke, PoA r1cs baseline, tamper fixture | 테스트 |
@@ -348,3 +348,11 @@ core/reserves/t1_simple_reserve/
 - **leaf·statement 는 본 §10 에서 동결** — 변경 = poa.t1 ceremony 재실행.
 - 후속(별 슬라이스): leaf 통일(PoL R6식 unified shape) · multi-token issuance · transition 깊이 B
   (트리 재도입) · 카탈로그 poa.t2(haircut, iMKRW) · cadence profile(30s epoch).
+
+**✅ S2 landed** (2026-06-30): `core/reserves/t1_simple_reserve/{spec,circuit}` —
+`BatchReserveCircuit`(leaf=`Poseidon(CustodianID,Amount,AttestationCommit)`,
+balanced Merkle fold, 커버리지 base, transition-shape `kernel.BatchCommitment`,
+model-typed ConstraintModule+ConstraintContext+noop). **NbConstraints=3513**,
+**PoA 첫 r1cs sha256 = `8b121adf42bf09132ba8e57fe416785c72f30c53e6cb8674e8dd6386514a7a84`**
+(audit-lock 후보 — PoL t1 `d2df98c8` 대응), coefficients `f72b4ea7…`. noop zero-cost
+통과(3513==3513). **PoL 4모델 r1cs 불변 확인**(t1 `a2958c1b…`). host/snapshot = S3.
