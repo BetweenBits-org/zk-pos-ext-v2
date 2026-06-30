@@ -1,0 +1,254 @@
+# M9 — Two-Pillar PoR: PoA (Reserve-Side) Pillar
+
+이 문서는 엔진의 **정체성 확장** 설계를 담는다 — 단일 PoL(proof-of-
+liabilities) 엔진에서 **2-기둥 솔벤시 증명 플랫폼**(PoL **+** PoA, 하나의
+커널 공유)으로. 게이트 **G23** / 마일스톤 **M9**.
+
+**STATUS (2026-06-30): S0 게이트 비준 (설계 doc-first, 코드 미착수).**
+M8 채택 패턴(D15)과 동일 — 신규 마일스톤 등재 + 설계 doc 먼저, 코드는
+S1부터. PoL(t1~t4)은 본 작업 동안 **불변**(아래 §7 불변식).
+
+## Source-of-truth 위치
+
+| 우선순위 | 문서 | 이 문서와의 관계 |
+|---:|---|---|
+| 1 | `core/circuit/*`, `core/spec/*` 코드 | 커널 원시연산이 우선. 이 문서는 그 경계의 사용 규약. |
+| 2 | `docs/01-project-context.md` | 컨셉·strong guarantee. 이 문서는 그 컨셉을 *두 번째 기둥*으로 확장. |
+| 3 | `docs/02-module-architecture.md` | module+profile lock. 이 문서는 그 위에 *커널/기둥* lock 추가. |
+| 4 | `PRODUCTION_ROADMAP.md` | G23/M9 stage·gate. 이 문서의 결정과 충돌해선 안 됨. |
+
+---
+
+# 1. 배경 — 왜 PoA 기둥인가
+
+## 1.1 PoS + PoA = PoR
+
+솔벤시 증명은 대차대조표 한 장이다: **자산(준비금) ≥ 부채(발행/유저잔고합)**.
+현행 거래소 PoR 은 이를 두 반쪽으로 완성한다:
+
+```
+PoR = PoS(이 엔진: 발표부채 == Σ유저, 누락불가)  +  PoA(준비금 ≥ 발표부채, 회로 밖 attestation)
+```
+
+엔진은 **부채측(PoL)** 만 한다 — `published_total[asset] == Σ_users user[asset]`
+(c4, 등식). `cex_assets` 는 *준비금이 아니라 발표된 부채 총액*이며, 준비금
+(실제 보유 자산)은 엔진이 보지 않는다(온체인 지갑 서명 등으로 별도 증명).
+
+## 1.2 스테이블코인에선 PoS 슬롯이 빈다
+
+스테이블코인 발행 PoR 을 위 등식에 대입하면:
+
+```
+PoR_stablecoin = PoS(???)  +  PoA(준비금 ≥ 발행량)
+```
+
+발행량(유통량)이 **온체인 `totalSupply` 또는 거버넌스로 정해진 단일
+신뢰가능 숫자**이고 **per-holder 검증이 불필요**하면(이 결정 = 사용자 확인
+**No**), 분해할 분산 부채집합이 없다 → **체인이 PoS 를 공짜로 제공** →
+엔진의 per-user 부채 기계(c1~c4 계정트리 + 합등식)는 **슬롯이 없다**.
+
+남는 실제 작업은 **자산측 PoA: 준비금 ≥ 발행량**, 즉 엔진이 한 번도 하지
+않은 반쪽이다.
+
+## 1.3 트리거 — iMKRW reserve-PoR 데모
+
+`http://15.165.47.240:3100/` (iM뱅크 디지털자산 콘솔, 2026-06-30 확인):
+원화 스테이블코인 **iMKRW** 발행 + 실시간 PoR. 설계 관찰:
+
+- 부채 = 발행 잔액(단일 집계 숫자, ₩124억). **per-holder 트리 없음.**
+- 준비금 = 현금 + 단기 국고채(≤1년) + 국채 RP, **발행잔액 105% 초과담보.**
+- 증명 = **준비금 머클루트를 30초마다 재계산** → ZK PoR, 브라우저 검증,
+  **BTC 영수증 앵커링.**
+- 키 = 수탁(자금이동) 키와 분리된 **2-of-3 MPC 증명 쿼럼**(최소권한).
+
+→ 이 데모는 정확히 **자산측 PoR 콘솔** = 엔진이 안 다루는 반쪽. 데모의
+머클루트는 *준비금*(자산) 트리이지 엔진의 *계정*(부채) 트리가 아니다. 즉
+두 시스템은 솔벤시의 **반대쪽 변**을 다룬다.
+
+---
+
+# 2. 핵심 통찰 — 메커니즘 ≠ 의미
+
+> **커널 함수는 자기가 무엇을 커밋하는지 모른다. "의미"는 오직 모델의
+> `Define` 안에만 산다.**
+
+이 분리가 2-기둥을 자연스럽게 만든다. 코드가 이를 자백한다:
+
+- `core/circuit/merkle.go::VerifyMerkleProof` — `node` 가 유저 계정인지 수탁
+  포지션인지 모름. 그냥 field element 를 트리 경로로 압축. *"Universal across
+  all solvency models."*
+- `core/circuit/commitment.go::ComputeFlatUint64Commitment` — 주석: *"Each
+  solvency model decides which fields go into `flatValues`."* `{Equity,Debt}`
+  든 `{현금액,만기}` 든 모름.
+- `core/circuit/commitment.go::BatchCommitment` — 주석: *"Models vary in
+  *what* beforeCexCommit/afterCexCommit commit to, but the batch-commitment
+  shape itself is invariant."* "before/after 루트 2 + 집계 2" 구조는 generic;
+  `Cex` 라는 *이름*만 PoL-flavored.
+
+**결론**: `core/circuit` 은 *이미* 의미-중립 커널이다(단어만 PoL 냄새).
+"추출"이 아니라 **공식화 + 이름 정리**다.
+
+---
+
+# 3. 커널 경계
+
+## 3.1 `core/circuit` — 이미 공유 커널
+
+4개 PoL 모델 + `core/alpha` 가 전부 `core/circuit` 을 import 한다. 의존성도
+거의 깨끗 — **유일한 누수**: `core/circuit/merkle.go → core/spec.AccountTreeDepth`
+(트리 depth 상수). depth=28 은 *의미*가 아니라 *용량 선택*이다(PoA 는 얕은
+트리면 충분). → 상수를 커널로 옮기거나 shape 파라미터화하면 커널이 PoL-중립.
+
+## 3.2 c4 의 두 겹 — claim vs mechanism (가장 중요)
+
+t1 `Define` 꼬리의 RLC(random linear combination) 코드가 c4다. 두 층이다:
+
+| 층 | 내용 | 누가 원하나 |
+|---|---|---|
+| **c4-claim** | `발표집계 == 커밋된 조각들의 정직한 합` | PoL·PoA **둘 다** |
+| **c4-mechanism** | 랜덤챌린지 거듭제곱으로 *많고 희소한* per-user 기여를 scatter-add 검증 | **PoL만** (유저 수백만, 자산 희소) |
+
+PoL 이 무거운 RLC 를 쓰는 이유는 유저가 매우 많고 각자 자산 일부만
+건드려서다. **PoA 의 준비금 구성 = 포지션 몇 개(작고 dense)** → RLC 불필요,
+직접합 `Σ ValuedAmount == 발표준비금` 한 줄이면 c4-claim 충족.
+
+> **교훈: PoA 는 커널 원시연산(merkle·commitment·batch-commitment·valuation)을
+> 재사용하되, t1 의 `Define` 을 끌어오지 않는다. PoA `Define` 은 t1 보다
+> 훨씬 단순하다.** 이것이 "기둥 분리"가 부담이 아닌 이유.
+
+## 3.3 `core/spec` 파일별 분류
+
+| 파일 | 분류 | 근거 |
+|---|---|---|
+| `price.go` (ValueScale, PriceScaleProvider) | **커널** | 두 기둥 다 "값을 단위로 환산". PoA 도 준비금 평가 |
+| `batch_shape.go` (Shape→KeyName 메커니즘) | **커널** | shape→키 매핑은 generic. `UsersPerBatch` 이름만 PoL → generic화 |
+| `constants.go` | **분할** | ValueScale 상수=커널 / `TierCount`=PoL / `AccountTreeDepth`=커널이되 파라미터화 |
+| `solvency_models.go`, `insolvent.go`, `catalog.go` | **PoL** | t1~t4 카탈로그 엔트리·솔밴시 의미 |
+| `constraint_id.go` | **커널** | 모듈 ID 네이밍은 양 기둥 공유 |
+| `identity.go` (AccountIDProvider) | **분할** | 인터페이스=커널; PoA 는 `CustodyIDProvider` 구현 |
+
+S1 의 거의 전부 = `merkle.go→core/spec` 디커플 + 위 분류대로 `core/kernel`
+공식화 + `Account*`/`Cex*` → generic 이름. **의미 변화 0** → PoL r1cs 불변.
+
+---
+
+# 4. 두 기둥 나란히
+
+## 4.1 커널 위에 각 기둥이 공급하는 의미
+
+| 커널 원시연산 | PoL(t1)이 공급 | PoA 가 공급 |
+|---|---|---|
+| 트리 leaf (c1) | `Poseidon(AccountID, Equity, Debt, 0, 자산commit)` = **부채 계정** | `Poseidon(수탁ID, 평가액, 상품종류, 원금, attestation해시)` = **자산 포지션** |
+| commitment (c2) | `{Index, Equity, Debt}` packing | `{종류, 원금, 만기}` packing |
+| batch-commit (c3) | 스냅샷마다 계정트리 before→after | **epoch(30초)마다 준비금트리 before→after** |
+| 합등식 (c4-claim) | `발표부채 == Σ유저` (무거운 RLC) | `발표준비금 == Σ평가액` (**직접합, RLC 없음**) |
+| 비교 (cmp) | per-user `Debt ≤ Equity` | **평가 haircut + 커버리지 `Σ평가 ≥ 발행량`** |
+| 평가 scale (price) | `Σ equity×basePrice` | `원금 × haircut(종류)` (국고채 par, 105%) |
+
+## 4.2 PoA leaf 스키마 (제안)
+
+```
+ReserveLeaf = Poseidon(
+    CustodianID,        // 어느 은행/수탁 계정
+    ValuedAmount,       // haircut 적용 평가액 (ValueScale 단위)
+    InstrumentClass,    // 현금 / 국고채≤1y / 국채RP (enum)
+    RawAmount,          // haircut 이전 원금 (감사용)
+    AttestationCommit,  // 오프체인 attestation(은행 잔고 서명) 해시
+)
+```
+
+`AttestationCommit` 슬롯이 회로 안의 평가액을 회로 밖 attestation(은행 API
+서명 등)에 바인딩하는 앵커다 — 회로는 "산술", attestation 은 "그 숫자가
+진짜".
+
+## 4.3 PoA `Define` 골격 (t1 의 ~1/5)
+
+```
+for each 수탁포지션:
+    (c1) VerifyMerkleProof(reserveRoot, leaf, ...)              ← 커널 그대로
+    평가:  ValuedAmount == haircut(InstrumentClass) × RawAmount    ← PoA 신규(reserve_model)
+직접합:   발표준비금 == Σ ValuedAmount                            ← c4-claim, RLC 불필요
+커버리지: 발표준비금 ≥ issuance   (issuance = public input)        ← PoA 신규(또는 alpha)
+(c3) reserveRoot before→after 체이닝                              ← 커널 그대로
+```
+
+발행량(issuance)은 **public input**(M8 §4 param-as-public-input)으로 들어와
+verifier 가 본다 → 외부에서 온체인 `totalSupply` 와 대조(ⓑ). 준비금 숫자의
+진실성(ⓐ)은 `AttestationCommit` + attestation 번들이 짊어진다.
+
+---
+
+# 5. 운영 cadence (epoch vs 배치) = Profile 사안
+
+c3 가 *이미* epoch 메커니즘(before→after 루트 전이)이다. PoL 은 24h 스냅샷에,
+PoA 는 30초 epoch 에 돌릴 뿐 — **회로는 동일 메커니즘**. 진짜 차이는 증명
+비용·템포지 커널/회로가 아니다:
+
+- PoL 회로 = 거대(수십만~수백만 제약) → 증명 수 분 → 24h 배치 OK.
+- PoA 회로 = 초소형(포지션 몇 + 합 + 부등식 1) → 증명 1초 미만 → 30초 가능.
+
+→ "런타임 통합 vs 분리"는 **Profile(deployment) 축** 결정이지 커널 결정이
+아니다("Model=math, Profile=deployment"). **커널은 단일 유지**, 런타임 분리는
+profile/ops 로 미룬다.
+
+---
+
+# 6. S0 가 lock 하는 세 결정
+
+1. **커널 네이밍/경계**: `Account*`/`Cex*` → generic 이름, `price.go`+
+   ValueScale+shape 를 `core/kernel` 로, `AccountTreeDepth` 파라미터화.
+   (의미 변화 0 → PoL r1cs 불변)
+2. **PoA 는 커널 재사용 + 자기 `Define` 신작**: c1/c2/c3/평가 재사용,
+   **c4-mechanism(RLC) 은 안 씀**(작고 dense). PoL 의 `Define` 을 끌어오지 않음.
+3. **런타임 분리 = Profile 사안**: 커널은 단일, epoch vs 배치는 deployment.
+
+이 셋이 G23 게이트의 lock 내용이다.
+
+---
+
+# 7. 절대 불변식 + Do-Not
+
+## 7.1 불변식 — PoL r1cs byte-identical
+
+> **PoL 4모델의 r1cs sha256 이 byte-identical 로 유지돼야 한다.**
+
+차용 Binance audit 의 lock 이자 M8 manifest 앵커(T1 = `d2df98c8…`,
+`docs/04-solvency-models.md §10`; t4 manifest = `85cda088`,
+`docs/M8_*`). 커널 공식화가 순수 인식 + 상수 이동이면 컴파일된 회로가 안
+바뀌므로 안전하나, **모든 단계에서 PoL r1cs 해시 unchanged 를 검증**하는
+것이 게이트 통과 조건이다.
+
+## 7.2 Do-Not
+
+- **PoA 를 PoL 카탈로그에 가짜 `L[k]` 로 욱여넣지 말 것** — leaf 가 의미
+  없는 `TotalDebt` 슬롯을 들고 다니고 "발표부채 대조" 시맨틱이 왜곡됨.
+  t1 재활용이 아니라 오용.
+- **c1~c4 를 다 버린 free-floating new_base 를 만들지 말 것** — 커널·인프라
+  (M7 ceremony / M4 GPU / verifier) 재사용을 잃어 이 엔진을 쓸 이유가 사라짐.
+- 올바른 길 = **"커널을 공유하는 두 번째 소비자."**
+
+---
+
+# 8. 단계 계획 (M9)
+
+| 단계 | 내용 | 코드/r1cs |
+|---|---|---|
+| **S0** | 게이트 비준 — 본 doc + 로드맵 G23/M9 + 01/02 callout | 코드 0 |
+| **S1** | 커널 공식화 (`merkle.go→spec` 디커플, `core/kernel` 경계, generic 네이밍) | refactor; **PoL r1cs 4모델 unchanged 검증** |
+| **S2** | PoA 회로 골격 `core/reserves/<model>/` — 구성증명 + 평가(haircut) + 커버리지(≥issuance, public input) | 신규 회로 (PoL 무관) |
+| **S3** | host/snapshot — 준비금 스냅샷 파서(현금·국고채·RP), witness/prover/verifier | 신규 host (Groth16 배선 재사용) |
+| **S4** | ceremony/keygen — reserve shape keygen, 키네이밍 `zkpor.reserve.<…>`, M7 MPC + M4 GPU 재사용 | keygen 확장 |
+| **S5** | e2e + manifest — PoA prove/verify smoke, PoA r1cs baseline, tamper fixture | 테스트 |
+
+---
+
+# 9. Open questions
+
+| ID | 질문 | 정할 시점 |
+|---|---|---|
+| Q-M9-1 | `core/kernel` 의 정확한 경계 — `core/spec` 의 generic(price/shape/constants 일부)을 어디까지 올릴지 vs `core/circuit` 만 rename. | S1 진입 전 |
+| Q-M9-2 | reserve_model 카탈로그화 여부 — 단일 reserve model 인가, PoL 처럼 카탈로그(현금-only / 혼합-haircut / RP 포함)인가. rule-of-three 적용? | S2 |
+| Q-M9-3 | PoA leaf 의 트리 깊이 — 수탁 포지션은 소수 → 얕은 트리(또는 트리 없는 벡터 커밋)로 충분한가. | S2 |
+| Q-M9-4 | issuance 입력 신뢰 경로 — 온체인 `totalSupply` 대조(ⓑ)를 verifier 측 어떻게 강제할지(엔진 밖 절차). | S3 |
+| Q-M9-5 | 런타임 분리(30초 epoch) profile 형태 — PoL 배치 파이프라인과 공존/분리 운영 모델. | S2 이후(별 슬라이스) |
+| Q-M9-6 | 외부 audit — PoA 회로는 PoL 차용 audit 밖 → 신규 audit scope manifest 필요(M6 패턴 재사용). | S5 |

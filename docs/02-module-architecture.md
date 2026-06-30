@@ -17,6 +17,14 @@ ceremony / customer 마이그레이션 / 카탈로그 ID 변경이 동반된다.
 | 3 | **이 문서 (`02-module-architecture.md`)** | module + profile 의 architecture lock. |
 | 4 | `PRODUCTION_ROADMAP.md` | stage·timing. 이 문서의 lock 들은 ROADMAP 진행과 충돌해선 안 됨. |
 
+> **v2 M9 (제안 / 게이트 G23, 미구현 — `docs/M9_POA_PILLAR.md`):** 이 문서의
+> module+profile lock 은 **PoL 기둥**을 전제한다. M9 는 `core/circuit`(c1~c4
+> 메커니즘)을 의미-중립 **커널**로 공식화하고 그 위에 **PoA(자산측) 기둥
+> `core/reserves`** 를 2nd 소비자로 추가한다 — `ConstraintModule`/Composite/
+> registry 규약은 양 기둥이 공유(커널 소속). 커널 공식화는 PoL r1cs 를
+> byte-identical 로 보존한다. 커널/기둥 경계·c4 claim-vs-mechanism·PoA
+> leaf/Define 의 상세는 M9 doc 가 owner.
+
 # 1. ConstraintModule 의 본성 — Add-Only
 
 `ConstraintModule.Define(api, ctx)` 는 base 회로 위에 **추가** 제약만

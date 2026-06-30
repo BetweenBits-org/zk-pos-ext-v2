@@ -43,6 +43,14 @@ setup = c1 ⊕ c2 ⊕ c3 ⊕ c4       // universal mandatory (모든 model 공�
       ⊕ alpha(profile)           // customer-specific ConstraintModule
 ```
 
+> **v2 M9 (제안 / 게이트 G23, 미구현 — `docs/M9_POA_PILLAR.md`):** 위 아키텍처
+> 전체가 **PoL(부채측) 기둥**이다. M9 는 같은 커널(`core/circuit` = c1~c4
+> 메커니즘) 위에 **PoA(자산측: 준비금 ≥ 발행) 기둥**을 평행 추가해 엔진
+> 정체성을 2-기둥(PoL+PoA) 솔벤시 플랫폼으로 확장한다(동기: 스테이블코인
+> 발행 PoR 은 부채가 단일 온체인 숫자라 PoL 슬롯이 비고, 실제 작업이
+> 자산측). 본 문서의 strong guarantee·c1~c4·카탈로그는 **PoL 기둥의 정의로
+> 불변**(PoL r1cs byte-identical lock).
+
 ### Layer 1 — Universal mandatory (`c1..c4`)
 
 모든 솔밴시 모델이 enforce해야 하는 PoR substrate. 이 층은 model에 따라

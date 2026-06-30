@@ -168,6 +168,16 @@ M0 de-risk ✅ 완료 (결과 위)
          사전계산 거버넌스 프로세스 6단계). **동적 로딩(.so) 영구 거부**(lock 유지) — 확장은
          *모듈 거주지*(in-repo→외부-repo)뿐. **게이트 G22 closed**(G3·G16 하위 닫음). 실제 외부
          repo·원격 배포 + 분산 production MPC 실행 = 별도 거버넌스(모듈경로/`GOPRIVATE` 선결, G21 공유).
+  → M9 2-기둥 PoR: PoA(자산측) 기둥  📐 S0 게이트 비준 (설계 doc-first, 코드 미착수) (`docs/M9_POA_PILLAR.md`)
+       — 주권(G21)·확장성(G22)과 직교한 **정체성 확장** 축. PoS+PoA=PoR 에서 엔진은
+         부채측(PoL)만 — 스테이블코인 발행(per-holder=No)은 발행량이 단일 신뢰가능 숫자라
+         체인이 PoS 를 대신 내주고 엔진 슬롯이 빔 → 실제 작업은 자산측 **PoA(준비금 ≥ 발행)**.
+         핵심: `core/circuit`(merkle·commitment·batch-commit·cmp·poseidon)이 *이미* 의미-중립
+         커널(4모델+`core/alpha` 공유) → "추출"이 아니라 **공식화 + 2nd 소비자 `core/reserves`**.
+         c4 는 claim(`발표==Σ`, 양 기둥)/mechanism(RLC scatter-add, PoL만) 두 겹 → PoA 는 포지션
+         소수·dense 라 RLC 불필요(직접합)+평가(haircut)+커버리지(≥issuance, public input).
+         cadence(30s epoch vs 24h 배치)=Profile 사안(커널 단일). 트리거 = iMKRW reserve-PoR 데모.
+         **PoL 4모델 r1cs byte-identical 불변**(차용 audit lock). 단계 S0~S5(§8). 코드 미착수.
 ```
 
 ### v0.15 이전 = 필연 (COGS 무관) + 번들링
@@ -215,6 +225,8 @@ v2 로드맵 자체가 **출시 전 세일즈 차별화** — "독자 audit 엔�
 
 | D17 | **M8 S5 ceremony 매트릭스 doc = landed → M8 완료, G22 closed** (2026-06-26, 브랜치 `v2/m8-alpha-extensibility`). 알파가 trusted-setup 키를 조합 폭발시키는 문제를 **거버넌스 매트릭스**로 lock: 키 정체성 4축(model × module-or-composite × asset_capacity × batch_shape) + 함정 둘(① capacity 가 `StandardKeyName` 에 미인코딩 → 다운스트림 동일 capacity 필수; ② composite=멤버집합이 정체성, sort+join 으로 인자순서 무관) · 네이밍/산출물(`<stem>.{pk,vk,r1cs,setup.json}`) · 매트릭스 폭발 경계(가능공간 `2^N` vs **단일소유·pull-약정 셀** = 실제 소수) · M7 신뢰모드 매핑(single/ceremony-rehearsal/ceremony, sidecar 3-mode 가 셀별 신뢰 기록) · 사전계산 거버넌스 *프로세스* 6단계(pull 트리거→셀 등록→리허설 게이트→composite invariant 검토→앵커 확인→on-demand fallback) · composite invariant 훅(G16). **doc 슬라이스**(코드 없음; M8 코드는 S1~S4 완결). **잔여=거버넌스 실행**: 실제 외부 repo·원격 배포 + 분산 production MPC ceremony 실행(G21 공유). | `docs/M8_CEREMONY_MATRIX.md`; `docs/M8_ALPHA_EXTENSIBILITY.md §6/§9` |
 
+| D18 | **M9 2-기둥 PoR(PoA 자산측 기둥) = 신규 마일스톤 채택** (2026-06-30, 설계 doc-first, M8 채택 패턴). 주권(G21)·확장성(G22)과 직교한 **정체성 확장**: 단일 PoL 엔진 → 2-기둥(PoL+PoA, 커널 공유) 솔벤시 플랫폼. **동기**: PoS+PoA=PoR 에서 스테이블코인 발행(per-holder=No)은 발행량이 단일 신뢰가능 숫자(온체인 `totalSupply`/거버넌스)라 체인이 PoS 를 대신 제공 → 엔진 부채-기계(c1~c4 계정트리+합등식) 슬롯이 빔; 실제 작업 = 자산측 **PoA(준비금 ≥ 발행)**, 엔진 미수행 반쪽. **트리거** = iMKRW reserve-PoR 데모(`http://15.165.47.240:3100/`: 현금+국고채≤1y+RP, 105% 초과담보, 준비금 머클루트 30s 재계산, 2-of-3 MPC 증명쿼럼, BTC 앵커링). **설계 핵심**: `core/circuit`(merkle·commitment·batch-commit·cmp·poseidon)이 *이미* 의미-중립 커널(4모델+`core/alpha` 공유; 유일 누수 = `merkle.go→core/spec.AccountTreeDepth` 상수) → "추출"이 아니라 **공식화**; PoA = 커널 2nd 소비자 `core/reserves`. c4 = claim(`발표==Σ`, 양 기둥)/mechanism(RLC scatter-add, PoL만 — 유저 많고 희소) 두 겹 → PoA 는 포지션 소수·dense 라 **RLC 불필요(직접합)** + 평가(haircut/par) + 커버리지(≥issuance, public input). 운영 cadence(30s epoch vs 24h 배치) = **Profile 사안**(커널 단일 유지; c3 가 이미 epoch 메커니즘). **신규 게이트 G23**. **불변식**: PoL 4모델 r1cs byte-identical(차용 audit lock — 모든 단계 검증). Do-Not: 가짜 `L[k]` 욱여넣기(leaf 의미 왜곡)·free-floating new_base(인프라 재사용 상실). 사용자 결정: (1) 옵션(i) same-repo 커널 공식화 + 2nd 기둥 (2) 설계 doc-first (3) 이번 턴 S0 문서작업만. 코드 미착수, 브랜치 미생성. | `docs/M9_POA_PILLAR.md` |
+
 ## 5. Gate Register (go-forward)
 
 closed gates(G1·G2·G4~G13·G17~G19)의 결정 트레일은 **frozen 문서**에. 아래는
@@ -229,6 +241,7 @@ forward-relevant open gate만.
 | **G15** Prove-path GPU 가속 | → v2 | **superseded by G21** | GPU 영구 통합이 v2 재플랫폼에 흡수(§3 M4). |
 | **G21** **Engine Sovereignty Pivot (v2)** | **v2** | **open (M1·M3·M2·M5·M6·M4·M2R R&D 전부 landed; 남은=외부 audit 펌 + 프로덕션 MPC ceremony 거버넌스 + cutover)** | upstream gnark v0.15 + 독자 Poseidon2(BN254 ready) + GPU + 독자 audit. **M2R Poseidon2 arity-적응 landed(2026-06-23)**: M2 rate-1 MD 회귀 수정(B-full = Merkle Compress + 단일 width-16 SAFE sponge), permutation upstream 재사용, t4 cap50/u8 986,919→492,411(−50.1%, 원조 −4.6% 하회), 4모델 full smoke green(`docs/M2R_POSEIDON2_ARITY.md`). **M4 GPU 통합 landed + EC2 검증(2026-06-23)**: deprecated WithIcicleAcceleration → upstream v0.15 accelerated/icicle 별도 백엔드 재배선(NewProvingKey+Prove seam, pk 임베드→.pk 불변, R13 fork-벤더 소멸). EC2 L4 실측: -tags icicle 빌드+GPU prove+verify OK, **prover-phase(warm) 5.13×@7M = R13 5.18×@4.4M 동일**(가속 보존), overall 3.41×, `-curve=all` 필요(`docs/M4_GPU.md`). **M6 독자 audit(readiness) landed(2026-06-23)**: audit scope manifest + soundness dossier + full-batch tamper fixture(t1 P1격리+경계/P2/binding, t3 P3 sentinel/haircut-≤; M3 §6 잔여 닫음). 외부 audit 펌 engagement + 프로덕션 MPC ceremony = 거버넌스(별도)(`docs/M6_AUDIT.md`). **M5 ceremony 리허설 landed(2026-06-23)**: 4모델 재-setup+full smoke roundtrip green, r1cs 회로정체성 manifest, 프로덕션 MPC ceremony 는 별도(`docs/M5_CEREMONY.md`). **M2 브랜치 landed(2026-06-23)**: 원조 Poseidon → upstream Poseidon2(host+circuit), 해시 정체성 변경(→M5), host==circuit 실증, 4모델 e2e green (`docs/M2_POSEIDON2.md`). **M1 브랜치 landed(2026-06-22)**: upstream gnark v0.15.0/gnark-crypto v0.20.1 이전 완료, 원조 Poseidon vendor(해시 정체성 보존), `*NOp`→sovereign helper, build/vet/test+4모델 e2e green (`docs/M1_MIGRATION_PLAN.md`). **M3 브랜치 landed(2026-06-22)**: 비교 재정식화 t4 −59.7%(목표 57.3% 초과), soundness 테스트+4모델 e2e green (`docs/M3_REFORMULATION.md`). **M0 de-risk(2026-06-22)**: Poseidon2-GKR(M3) **보류**(상한 ≤15%, 고정비 1-10M 상쇄, BN254 미성숙) → **비교 재정식화**(~46-57% 실측, 패턴 soundness 실증)로 COGS 레버 교체. 분해 불가(Poseidon 갭) 유지. cutover = `min(보안부채, prove-COGS deal-block)`. 상세 `docs/M0_DERISK_REPORT.md`. |
 | **G22** **Alpha Extensibility / External Module Distribution (v2)** | **v2** | **closed (S1~S5 landed; 거버넌스 실행만 외부)** | 운영자가 base 회로 무수정으로 alpha 모듈을 **외부 repo 에서 작성·합성·주입**. ✅S1(last-mile 배선)·✅S2(`ComposeModules`)·✅S3(SDK 표면=G3)·✅S3b/S3c(witness·verify)·✅**S4**(외부 distribution: 레퍼런스 `examples/zkpor-alpha/` — 코어 밖 모듈이 `init()` 로 4모델 registry 자가등록 + distribution main 의 blank-import 로 컴파일-인 + `keygen.Run` 이 registry 로 resolve→회로 합성; **코어 0 변경**; seam_test = registry+compile-delta(+187)+full keygen.Run; `docs/02 §6.2` lock versioned 갱신)·✅**S5**(ceremony 매트릭스 `docs/M8_CEREMONY_MATRIX.md`: 키 정체성 4축 + capacity-not-in-name·composite-set 함정 + M7 신뢰모드 매핑 + 사전계산 거버넌스 프로세스 6단계 + composite invariant 훅). **동적 로딩(.so) 거부 lock 유지** — 확장은 모듈 거주지(in-repo→외부-repo)뿐. **G3·G16 하위 closure 완료**. 단일 소유(BetweenBits=회로·키) → 외부 repo = 신뢰격리 아닌 frozen-코어 byte-stability/릴리스 분리. **잔여=거버넌스 실행(코드 아님)**: 실제 외부 repo·원격 배포(엔진 모듈경로가 v1 라인 `zk-pos-ext` → v2 버전핀에 rename/`replace`/publish + `GOPRIVATE` 선결) + 분산 production MPC ceremony 실행(G21 공유). `docs/M8_ALPHA_EXTENSIBILITY.md`. |
+| **G23** **Two-Pillar PoR: PoA (Reserve-Side) Pillar (v2)** | **v2** | **open (S0 게이트 비준 landed; S1~S5 코드 미착수)** | 단일 PoL 엔진 → 2-기둥(PoL+PoA, 커널 공유) 솔벤시 플랫폼. 주권(G21)·확장성(G22)과 직교. **동기**: 스테이블코인 발행 PoR(per-holder=No)은 발행량이 단일 신뢰가능 숫자라 체인이 PoS 제공 → 엔진 부채-기계 슬롯이 빔; 실제 작업 = 자산측 PoA(준비금 ≥ 발행). 트리거 = iMKRW reserve-PoR 데모. **설계**: `core/circuit` = 이미 의미-중립 커널(4모델+alpha 공유) → 공식화(추출 아님) + 2nd 소비자 `core/reserves`; c4 claim(양 기둥)/mechanism(RLC, PoL만) → PoA 는 dense 라 RLC 불필요(직접합)+평가(haircut)+커버리지(≥issuance public input); cadence = Profile. **불변식**: PoL r1cs byte-identical(차용 audit lock). 단계 S0(✅ doc 비준)~S5: S1(커널 공식화, PoL r1cs unchanged 검증)→S2(PoA 회로)→S3(host/snapshot)→S4(keygen, M7 MPC+M4 GPU 재사용)→S5(e2e+PoA audit scope). `docs/M9_POA_PILLAR.md`. |
 
 ### Gate → Track
 ```text
@@ -238,4 +251,5 @@ G20      --> 첫 operator-enforced 정책 고객 (v1 Track 1, B-wire 2-items)
 G15      --> superseded → G21 (v2)
 G21      --> v2 분리 fork. R&D 지금 시작, cutover 트리거-게이트.
 G22      --> v2 알파 확장성(M8) = closed. S1~S5 landed; 거버넌스 실행만 외부(G21 공유).
+G23      --> v2 2-기둥 PoR(M9) = open. S0 doc 비준 landed; S1~S5 코드 미착수. PoA 자산측 기둥, 커널 공유, PoL r1cs 불변.
 ```
