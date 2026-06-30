@@ -255,7 +255,7 @@ transition 의 두 깊이(poa.t1 스코프는 §10):
 | **S0** ✅ | 게이트 비준 — 본 doc + 로드맵 G23/M9 + 01/02 callout | landed (코드 0) |
 | **S1** ✅ | 커널 공식화 — `merkle.go` core/spec 디커플(depth 파라미터화) + `core/circuit`→`core/kernel` rename + `Account*`→generic 네이밍 (price/shape 는 `core/spec` 유지, §3.3) | landed; **PoL 4모델 r1cs byte-identical 검증** |
 | **S2** ✅ | PoA 회로 골격 landed — **poa.t1 = `core/reserves/t1_simple_reserve/`** {spec,circuit}: leaf + reserveRoot fold + 직접합 + 커버리지(base) + alpha seam(noop zero-cost) + transition-shape statement. **NbConstraints=3513, PoA 첫 r1cs `8b121adf…`**; PoL r1cs 불변 확인. 상세 §10 | landed (신규 회로) |
-| **S3** | host/snapshot — 준비금 스냅샷 파서(현금·국고채·RP), witness/prover/verifier | 신규 host (Groth16 배선 재사용) |
+| **S3** ✅(부분) | poa.t1 host — `host/reserve.go`(host==circuit leaf·fold·BatchCommitment) + `BuildAssignment` + e2e(valid coverage prove+verify / over-issued reject). **snapshot CSV 파서 = 후속** | host (Groth16 재사용) |
 | **S4** | ceremony/keygen — reserve shape keygen, 키네이밍 `zkpor.reserve.<…>`, M7 MPC + M4 GPU 재사용 | keygen 확장 |
 | **S5** | e2e + manifest — PoA prove/verify smoke, PoA r1cs baseline, tamper fixture | 테스트 |
 
@@ -356,3 +356,17 @@ model-typed ConstraintModule+ConstraintContext+noop). **NbConstraints=3513**,
 **PoA 첫 r1cs sha256 = `8b121adf42bf09132ba8e57fe416785c72f30c53e6cb8674e8dd6386514a7a84`**
 (audit-lock 후보 — PoL t1 `d2df98c8` 대응), coefficients `f72b4ea7…`. noop zero-cost
 통과(3513==3513). **PoL 4모델 r1cs 불변 확인**(t1 `a2958c1b…`). host/snapshot = S3.
+
+**✅ S3 (poa.t1 host) landed** (2026-06-30): `core/reserves/t1_simple_reserve/host/` —
+`reserve.go`(host Poseidon leaf·balanced fold·BatchCommitment, **byte-identical to
+circuit**) + `BuildAssignment` + e2e `prover_e2e_test.go`(valid coverage
+prove+verify 통과 → host root/commitment가 회로와 일치 실증; over-issued = Prove에서
+거부). snapshot CSV 파서 = 후속.
+
+**✅ poa.t2 (`t2_static_haircut_reserve`) landed** (2026-06-30, 병행): poa.t1 +
+per-position `HaircutBp`(basis points, **≤10000 cap**) + `ValuedAmount =
+Amount×HaircutBp/10000`(`kernel.CheckedDivByConstant`, floor=보수적/안전 방향) +
+커버리지 `Σ ValuedAmount ≥ issuance`. leaf = `Poseidon(CustodianID, Amount,
+HaircutBp, AttestationCommit)`(4-input). **NbConstraints=3709**, r1cs
+`4a1601f882958f32cbf9e1da900464d19ebc2273f3157e94e8ee8462a8baa1b4`, noop zero-cost
+통과. **iMKRW 데모(현금+국고채+RP haircut) 충족 모델.** PoL r1cs 불변(독립 패키지).

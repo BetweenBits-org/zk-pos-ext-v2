@@ -89,7 +89,7 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
           core/spec 디커플(depth 파라미터화) + `Account*`→generic; PoL r1cs byte-identical 검증. S2~S5 미착수.
 ```
 
-## Current State (2026-06-30 — M1·M3·M2·M5·M6·M4·M2R·M7·M8 landed(**G22 closed**); **M9 2-기둥 PoR(PoA): S0+S1+S2 landed**(커널 공식화 `core/kernel` + **poa.t1 `core/reserves/t1_simple_reserve` 회로 골격**; PoL 4모델 r1cs byte-identical 유지; S3~S5 미착수, 게이트 **G23 open**))
+## Current State (2026-06-30 — M1·M3·M2·M5·M6·M4·M2R·M7·M8 landed(**G22 closed**); **M9 2-기둥 PoR(PoA): S0~S3(부분)+poa.t2 landed**(커널 `core/kernel` + poa.t1 회로+host(e2e prove/verify) + **poa.t2 haircut 모델**(iMKRW 충족); PoL 4모델 r1cs byte-identical 유지; S3-snapshot/S4/S5 미착수, 게이트 **G23 open**))
 
 - **M0 de-risk 완료** (커밋 `16758c2` + roadmap 반영): spike A/B/C. 결론 —
   M3(Poseidon2-GKR) 보류, M2(BN254 Poseidon2) 유지, **비교 재정식화**(46-57%
@@ -241,8 +241,14 @@ customer/regulator alpha 제약을 작성·합성·주입. 설계 = `docs/M8_ALP
   커버리지 base `issuance≤Σreserve`, transition-shape `kernel.BatchCommitment`, model-typed ConstraintModule
   +Context+noop). **NbConstraints=3513, PoA 첫 r1cs `8b121adf…`**(audit-lock 후보), noop zero-cost, PoL t1
   r1cs `a2958c1b` 불변 확인. 설계 lock = M9 doc §10.
-- 🟡 **잔여(코드 미착수)**: S3 host/snapshot(현금 포지션 파서, witness/prover/verifier)→S4 keygen
-  (`zkpor.t1_simple_reserve.<shape>`, M7 MPC+M4 GPU 재사용)→S5 e2e+PoA audit scope. + 후속: poa.t2(haircut, iMKRW).
+- ✅ **S3 (poa.t1 host) landed**: `core/reserves/t1_simple_reserve/host/reserve.go`(host==circuit
+  leaf·balanced fold·BatchCommitment) + `BuildAssignment` + e2e(valid coverage prove+verify → host
+  root/commitment가 회로와 일치 실증; over-issued = Prove 거부). snapshot CSV 파서 = 후속.
+- ✅ **poa.t2 (`t2_static_haircut_reserve`) landed** (병행): poa.t1 + per-position `HaircutBp`(bp,
+  **≤10000 cap**) + `ValuedAmount=Amount×bp/10000`(`CheckedDivByConstant`, floor=보수적) + 커버리지
+  `ΣValued≥issuance`. NbConstraints=3709, r1cs `4a1601f8…`, noop zero-cost. **iMKRW 데모 충족 모델.**
+- 🟡 **잔여(코드 미착수)**: S3-snapshot(현금 포지션 CSV 파서)→S4 keygen(`zkpor.t1_simple_reserve.<shape>`,
+  M7 MPC+M4 GPU 재사용)→S5 e2e+PoA audit scope.
 - **S1 상세**: `core/circuit`→`core/kernel`(29 import+alias 정리), `merkle.go` core/spec-free(depth=`len(proofSet)`),
   `IndexToMerkleHelper`/`BatchCommitment` generic. **price/shape는 `core/spec` 유지**(공유 frozen 계약;
   batch_shape=PoL-shaped, PoA는 별도 ReserveShape) — M9 doc §3.3 원안 정정. r1cs 검증: t1 `a2958c1b…` 외 4모델 동일.
