@@ -189,18 +189,25 @@ verifier 가 본다 → 외부에서 온체인 `totalSupply` 와 대조(ⓑ). �
 
 ---
 
-# 5. 운영 cadence (epoch vs 배치) = Profile 사안
+# 5. 운영 cadence vs transition — 둘은 다르다 (결정5 정정)
 
-c3 가 *이미* epoch 메커니즘(before→after 루트 전이)이다. PoL 은 24h 스냅샷에,
-PoA 는 30초 epoch 에 돌릴 뿐 — **회로는 동일 메커니즘**. 진짜 차이는 증명
-비용·템포지 커널/회로가 아니다:
+처음엔 "epoch = Profile 사안"으로 뭉뚱그렸으나, **두 개념은 분리된다**:
 
-- PoL 회로 = 거대(수십만~수백만 제약) → 증명 수 분 → 24h 배치 OK.
-- PoA 회로 = 초소형(포지션 몇 + 합 + 부등식 1) → 증명 1초 미만 → 30초 가능.
+| 개념 | 소속 | 이유 |
+|---|---|---|
+| **Cadence** (재증명 *빈도*: 30s vs 24h) | **Profile/runtime** | 얼마나 자주 다시 증명하느냐 = deployment 결정. 증명 *내용*은 안 바뀜 |
+| **Transition/연속성** (before→after 루트 체인) | **모델** | 스냅샷-only 는 그 사이 *drain-and-refill*(window-dressing)을 못 막음. before→after 를 끊김 없이 체인해야 연속·tamper-evident 한 준비금 이력 — PoL 의 `BatchCommitment(before,after,…)` 와 동일 구조 |
 
-→ "런타임 통합 vs 분리"는 **Profile(deployment) 축** 결정이지 커널 결정이
-아니다("Model=math, Profile=deployment"). **커널은 단일 유지**, 런타임 분리는
-profile/ops 로 미룬다.
+→ **transition 은 PoA 모델에 포함**(PoL 대칭). runtime 인 건 cadence(빈도)뿐.
+PoL 회로=거대(증명 수 분→24h 배치) / PoA 회로=초소형(증명 1초 미만→30s 가능)는
+cadence 차이일 뿐. **커널은 단일 유지**, cadence 분리는 profile/ops.
+
+transition 의 두 깊이(poa.t1 스코프는 §10):
+
+- **A. shape + off-circuit 체이닝** — 회로가 before/after 루트를 public 으로 노출,
+  verifier 가 epoch 간 `beforeRoot_{n+1}==afterRoot_n` 대조. 저렴. → **poa.t1 포함**.
+- **B. in-circuit 델타 검증** — 변화 자체의 정당성(서명 입출금·인가 수탁자만)을
+  회로 안에서. 트리/Merkle proof 필요 → **후속**(위협모델 요구 시; 결정1 재논의).
 
 ---
 
@@ -247,7 +254,7 @@ profile/ops 로 미룬다.
 |---|---|---|
 | **S0** ✅ | 게이트 비준 — 본 doc + 로드맵 G23/M9 + 01/02 callout | landed (코드 0) |
 | **S1** ✅ | 커널 공식화 — `merkle.go` core/spec 디커플(depth 파라미터화) + `core/circuit`→`core/kernel` rename + `Account*`→generic 네이밍 (price/shape 는 `core/spec` 유지, §3.3) | landed; **PoL 4모델 r1cs byte-identical 검증** |
-| **S2** | PoA 회로 골격 `core/reserves/<model>/` — 구성증명 + 평가(haircut) + 커버리지(≥issuance, public input) | 신규 회로 (PoL 무관) |
+| **S2** | PoA 회로 골격 — **poa.t1 = `core/reserves/t1_simple_reserve/`** (cash 1:1, no haircut): reserveRoot fold + 직접합 + 커버리지(base) + alpha seam + transition-shape statement. **상세 lock = §10** | 신규 회로 (PoL r1cs 무관) |
 | **S3** | host/snapshot — 준비금 스냅샷 파서(현금·국고채·RP), witness/prover/verifier | 신규 host (Groth16 배선 재사용) |
 | **S4** | ceremony/keygen — reserve shape keygen, 키네이밍 `zkpor.reserve.<…>`, M7 MPC + M4 GPU 재사용 | keygen 확장 |
 | **S5** | e2e + manifest — PoA prove/verify smoke, PoA r1cs baseline, tamper fixture | 테스트 |
@@ -259,8 +266,85 @@ profile/ops 로 미룬다.
 | ID | 질문 | 정할 시점 |
 |---|---|---|
 | ~~Q-M9-1~~ **resolved (S1)** | 커널 경계 = `core/kernel`(회로 원시연산)만; `price`/`batch_shape`/value-scale 은 `core/spec`(공유 frozen 계약) 유지 — `batch_shape` 는 PoL-shaped, PoA 는 별도 `ReserveShape`. §3.3. | ✅ S1 |
-| Q-M9-2 | reserve_model 카탈로그화 여부 — 단일 reserve model 인가, PoL 처럼 카탈로그(현금-only / 혼합-haircut / RP 포함)인가. rule-of-three 적용? | S2 |
-| Q-M9-3 | PoA leaf 의 트리 깊이 — 수탁 포지션은 소수 → 얕은 트리(또는 트리 없는 벡터 커밋)로 충분한가. | S2 |
+| ~~Q-M9-2~~ **resolved (§10)** | PoA = PoL 대칭 **카탈로그**; rule-of-three 는 *구현*에 적용 → **지금 poa.t1(`t1_simple_reserve`)만**, t2+(haircut, iMKRW)는 후속. 카탈로그 *구조*는 처음부터 대칭. | ✅ S2 lock |
+| ~~Q-M9-3~~ **resolved (§10)** | poa.t1 = **트리/Merkle proof 없음** — N 포지션 전부 in-circuit, reserveRoot **fold**. 트리는 transition 깊이 B(§5) 원할 때만 재등판. | ✅ S2 lock |
 | Q-M9-4 | issuance 입력 신뢰 경로 — 온체인 `totalSupply` 대조(ⓑ)를 verifier 측 어떻게 강제할지(엔진 밖 절차). | S3 |
-| Q-M9-5 | 런타임 분리(30초 epoch) profile 형태 — PoL 배치 파이프라인과 공존/분리 운영 모델. | S2 이후(별 슬라이스) |
+| Q-M9-5 | (정정 §5) cadence(빈도)=Profile, transition=모델로 분리됨. **잔여** = 30s epoch profile 형태(PoL 배치와 공존/분리 운영) + transition 깊이 B 채택 시점. | S2 이후(별 슬라이스) |
 | Q-M9-6 | 외부 audit — PoA 회로는 PoL 차용 audit 밖 → 신규 audit scope manifest 필요(M6 패턴 재사용). | S5 |
+
+---
+
+# 10. S2 설계 lock — poa.t1 (`t1_simple_reserve`)
+
+S2 진입 전 확정(2026-06-30, `/debate`). PoA 기둥의 **leaf · public statement ·
+확장 seam** 을 여기서 동결한다 — 이후 변경은 ceremony·audit 재실행(versioned change).
+
+## 10.1 PoA = 카탈로그 (PoL 대칭), poa.t1 먼저
+
+PoA 도 PoL(pos)처럼 **모델 카탈로그**. 축 = 준비금 평가 복잡도:
+
+| | PoL (pos) | PoA (poa) | 평가 |
+|---|---|---|---|
+| **t1** | `t1_simple_margin` (haircut 없음) | **`t1_simple_reserve`** (현금 1:1, haircut 없음) | ValuedAmount = Amount |
+| t2 | `t2_static_haircut_margin` | `t2_static_haircut_reserve` (class별 정적 haircut) | ← **iMKRW 데모** |
+| t3 | `t3_tiered_haircut_margin_1pool` | `t3_*_reserve` (만기-tiered haircut) | 만기 곡선 |
+
+- **지금은 poa.t1 만 구현.** t2+ 는 실수요 시(rule-of-three 는 *구현*에 적용; 카탈로그 *구조*는 처음부터 대칭).
+- **iMKRW 데모(현금+국고채+RP, 105% 초과담보) = poa.t2.** t1(단순)→t2(haircut)은 PoL t1→t2 진행과 동일.
+
+## 10.2 네이밍 (PoL 컨벤션, 충돌 없음)
+
+| 항목 | PoA |
+|---|---|
+| 기둥 디렉터리 | `core/reserves/` (⟂ `core/solvency/`) |
+| 모델 디렉터리 | `core/reserves/t1_simple_reserve/` |
+| 모델 ID | `t1_simple_reserve` |
+| 키 파일 | `zkpor.t1_simple_reserve.<shape>` |
+
+접미사 `_reserve` vs `_margin` 이 구분 → **키 포맷 변경 0, PoL 키 무영향.** 별도 `poa.`
+프리픽스 안 씀(PoL 이 프리픽스 없어 비대칭 회피).
+
+## 10.3 poa.t1 회로 spec (동결)
+
+- **포지션 leaf** = `Poseidon(CustodianID, Amount, AttestationCommit)` — cash-only 3-input
+  (haircut/InstrumentClass 는 poa.t2 도입). `AttestationCommit` = 회로 밖 은행 attestation
+  해시 앵커(ⓐ). `CustodianID` = 라벨/후속 선택공개용.
+- **Merkle proof 없음** (Q-M9-3): N 포지션을 전부 in-circuit 으로 받아 reserveRoot 를 **fold**.
+  `kernel.VerifyMerkleProof` 미사용(소수·dense). 트리는 transition 깊이 B(§5) 원할 때만 재등판.
+- **transition-shape statement** (결정5):
+  `public = kernel.BatchCommitment(beforeReserveRoot, afterReserveRoot, beforeIssuanceCommit, afterIssuanceCommit)`
+  — PoL 4-input 형태와 동일(**S1 generic `BatchCommitment` 재사용**). 깊이 A(off-circuit 체이닝)까지.
+- **커버리지 = base mandatory** (결정4, PoL c4 대칭): after-state 에서 `afterTotalReserve ≥ afterIssuance`.
+- **alpha seam** (PoL M8 대칭): `ConstraintModule` + 모델-typed `ConstraintContext`(포지션·
+  totalReserve·issuance·rangechecker read-only) + `Alpha alpha.AlphaInputs` + `SetConstraintModule`
+  + Define 끝 hook + `noop` zero-cost 가드. `core/alpha` SDK 재사용; PoA universal base 는
+  reserve-flavored(PoL debt-cap 모듈은 안 붙음 = 정상).
+
+Define 골격:
+
+```
+① afterReserveRoot   = fold(Poseidon(leaf_i))                  (kernel poseidon)
+② afterTotalReserve  = Σ Amount_i                              (직접합, RLC 없음 — §3.2)
+③ afterTotalReserve ≥ afterIssuance                            (kernel AssertLessOrEqual) ← base
+④ BatchCommitment   == kernel.BatchCommitment(before/after…)   (public 바인딩, PoL 대칭)
+⑤ ConstraintModule hook (nil/noop = zero-cost)                 ← alpha
+```
+
+(beforeReserveRoot·beforeIssuance 은 witness→public commitment; 연속성 체인은 off-circuit =
+verifier 가 epoch 간 root 대조. in-circuit 델타 검증은 깊이 B = 후속.)
+
+## 10.4 디렉터리 (PoL 대칭)
+
+```
+core/reserves/t1_simple_reserve/
+  spec/    : ReservePosition, ConstraintModule + ConstraintContext, witness 타입
+  circuit/ : Batch 회로(위 Define) + types + setup_test(PoA 첫 r1cs baseline + noop zero-cost 가드)
+  host/    : (S3) leaf hash, witness builder, prover/verifier runner
+```
+
+## 10.5 불변식 & 후속
+
+- 신규 회로 → **PoL 4모델 r1cs 불변**(core/reserves 는 PoL 과 독립; 자동 충족).
+- **leaf·statement 는 본 §10 에서 동결** — 변경 = poa.t1 ceremony 재실행.
+- 후속(별 슬라이스): leaf 통일(PoL R6식 unified shape) · multi-token issuance · transition 깊이 B
+  (트리 재도입) · 카탈로그 poa.t2(haircut, iMKRW) · cadence profile(30s epoch).
