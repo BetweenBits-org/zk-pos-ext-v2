@@ -35,7 +35,7 @@ scheme 공개 + 외부 audit.
   추출한 sovereign 라인이며 Binance OSS overlay subdir 구조는 더는 없다.
   빌드는 루트에서 `go build ./...`. 모든 신규 작업은 여기.
   - `core/spec/` — universal interfaces + 4-tier catalog 상수 (R6 freeze).
-  - `core/circuit/` — universal zk helpers (Merkle, commitment, arith).
+  - `core/kernel/` — universal zk helpers (Merkle, commitment, arith).
   - `core/solvency/<model>/` — audited math 카탈로그. T1~T4.
   - `profile/<customer>/` — 고객사 deployment.
   - `docs/` — methodology 문서 (project-context).

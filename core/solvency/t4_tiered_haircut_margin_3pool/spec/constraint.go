@@ -2,7 +2,7 @@ package spec
 
 import (
 	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	"github.com/consensys/gnark/frontend"
 )
@@ -61,12 +61,12 @@ type ConstraintContext struct {
 // exposed to constraint modules. Mirrors the in-circuit type used
 // by the base circuit.
 type CircuitCexAsset struct {
-	TotalEquity               corecircuit.Variable
-	TotalDebt                 corecircuit.Variable
-	BasePrice                 corecircuit.Variable
-	LoanCollateral            corecircuit.Variable
-	MarginCollateral          corecircuit.Variable
-	PortfolioMarginCollateral corecircuit.Variable
+	TotalEquity               kernel.Variable
+	TotalDebt                 kernel.Variable
+	BasePrice                 kernel.Variable
+	LoanCollateral            kernel.Variable
+	MarginCollateral          kernel.Variable
+	PortfolioMarginCollateral kernel.Variable
 
 	LoanRatios            []CircuitTierRatio
 	MarginRatios          []CircuitTierRatio
@@ -76,9 +76,9 @@ type CircuitCexAsset struct {
 // CircuitTierRatio mirrors a single tier-ratio entry inside the
 // base circuit.
 type CircuitTierRatio struct {
-	BoundaryValue    corecircuit.Variable
-	Ratio            corecircuit.Variable
-	PrecomputedValue corecircuit.Variable
+	BoundaryValue    kernel.Variable
+	Ratio            kernel.Variable
+	PrecomputedValue kernel.Variable
 }
 
 // CircuitUserOp is the gnark Variable view of a per-user batch entry
@@ -86,9 +86,9 @@ type CircuitTierRatio struct {
 // intentionally not exposed at v0 to keep the module surface small;
 // add fields here as concrete module use-cases emerge.
 type CircuitUserOp struct {
-	AccountIndex            corecircuit.Variable
-	AccountIDHash           corecircuit.Variable
-	TotalUserEquity         corecircuit.Variable
-	TotalUserDebt           corecircuit.Variable
-	TotalUserCollateralReal corecircuit.Variable
+	AccountIndex            kernel.Variable
+	AccountIDHash           kernel.Variable
+	TotalUserEquity         kernel.Variable
+	TotalUserDebt           kernel.Variable
+	TotalUserCollateralReal kernel.Variable
 }

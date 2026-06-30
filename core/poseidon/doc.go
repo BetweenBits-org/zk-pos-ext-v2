@@ -1,7 +1,7 @@
 // Package poseidon is the engine's host-side Poseidon2 hash over the BN254
 // scalar field (fr.Element). It computes the account-leaf hash, SMT node hash,
 // and batch commitment on the prover/verifier host — the values the in-circuit
-// hasher (core/circuit/poseidon) must reproduce.
+// hasher (core/kernel/poseidon) must reproduce.
 //
 // Implementation (M2-revision, v2 sovereign line): upstream gnark-crypto v0.20
 // ecc/bn254/fr/poseidon2 permutation, reused verbatim under two arity-adaptive

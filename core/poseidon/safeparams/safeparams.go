@@ -1,7 +1,7 @@
 // Package safeparams holds the parameters and capacity-tag derivation for the
 // engine's Poseidon2 SAFE sponge (M2-revision, B-full). It is a pure package
 // (math/big only) imported by BOTH the host hasher (core/poseidon) and the
-// in-circuit hasher (core/circuit/poseidon), so the two implement the
+// in-circuit hasher (core/kernel/poseidon), so the two implement the
 // byte-identical sponge required for host==circuit.
 //
 // The sponge follows the SAFE framework (Sponge API for Field Elements, IACR

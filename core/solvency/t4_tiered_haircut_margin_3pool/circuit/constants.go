@@ -22,15 +22,15 @@ var EmptyAccountLeafNodeHash, _ = new(big.Int).SetString("1bb3780cc5444eaf1cc0d8
 
 // Field-encoded constants used by t4_tiered_haircut_margin_3pool-specific packing
 // arithmetic. The universal uint64-packing weights (2^64, 2^128) live
-// in corecircuit; this file only declares constants whose semantics
+// in kernel; this file only declares constants whose semantics
 // are unique to the t4_tiered_haircut_margin_3pool model.
 var (
-	percentageMultiplier      = new(big.Int).SetUint64(100)
-	maxTierBoundaryValue, _   = new(big.Int).SetString("332306998946228968225951765070086144", 10) // 2^118
-	uint8MaxValueBigInt, _    = new(big.Int).SetString("256", 10)
-	uint126MaxValueBigInt, _  = new(big.Int).SetString("85070591730234615865843651857942052864", 10)
-	uint134MaxValueBigInt, _  = new(big.Int).SetString("21778071482940061661655974875633165533184", 10)
-	uint16MaxValueBigInt, _   = new(big.Int).SetString("65536", 10)
+	percentageMultiplier     = new(big.Int).SetUint64(100)
+	maxTierBoundaryValue, _  = new(big.Int).SetString("332306998946228968225951765070086144", 10) // 2^118
+	uint8MaxValueBigInt, _   = new(big.Int).SetString("256", 10)
+	uint126MaxValueBigInt, _ = new(big.Int).SetString("85070591730234615865843651857942052864", 10)
+	uint134MaxValueBigInt, _ = new(big.Int).SetString("21778071482940061661655974875633165533184", 10)
+	uint16MaxValueBigInt, _  = new(big.Int).SetString("65536", 10)
 
 	// PercentageMultiplierFr is the divisor used by the haircut math
 	// (Ratio is expressed as a /100 fraction).

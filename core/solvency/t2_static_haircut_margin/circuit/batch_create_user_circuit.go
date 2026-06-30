@@ -2,8 +2,8 @@ package circuit
 
 import (
 	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
-	"github.com/BetweenBits-org/zk-pos-ext/core/circuit/poseidon"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel/poseidon"
 	t2spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t2_static_haircut_margin/spec"
 	"github.com/consensys/gnark/std/lookup/logderivlookup"
 	"github.com/consensys/gnark/std/rangecheck"
@@ -76,7 +76,7 @@ func NewBatchCreateUserCircuit(userAssetCounts, allAssetCounts, batchCounts uint
 //  7. AfterCEXAssetsCommitment accumulates per-user deltas
 //  8. CreateUserOps roots chain
 func (b BatchCreateUserCircuit) Define(api API) error {
-	actualBatchCommitment := corecircuit.BatchCommitment(
+	actualBatchCommitment := kernel.BatchCommitment(
 		api, b.BeforeAccountTreeRoot, b.AfterAccountTreeRoot,
 		b.BeforeCEXAssetsCommitment, b.AfterCEXAssetsCommitment,
 	)
@@ -101,7 +101,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 		// since the per-asset haircut multiply has no other upper bound.
 		// Mirrors the in-circuit ratio <= 100 cap the T3/T4 tier curves
 		// already enforce in generateRapidArithmeticForCollateral.
-		corecircuit.AssertLessOrEqual(api, r, b.BeforeCexAssets[i].Haircut, HaircutDenominatorFr, 16)
+		kernel.AssertLessOrEqual(api, r, b.BeforeCexAssets[i].Haircut, HaircutDenominatorFr, 16)
 
 		fillCexAssetCommitment(api, b.BeforeCexAssets[i], i, cexAssets)
 		afterCexAssets[i] = b.BeforeCexAssets[i]
@@ -120,8 +120,8 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 	moduleUserOps := make([]t2spec.CircuitUserOp, len(b.CreateUserOps))
 
 	for i := 0; i < len(b.CreateUserOps); i++ {
-		accountIndexHelper := corecircuit.AccountIndexToMerkleHelper(api, b.CreateUserOps[i].AccountIndex)
-		corecircuit.VerifyMerkleProof(api, b.CreateUserOps[i].BeforeAccountTreeRoot, EmptyAccountLeafNodeHash, b.CreateUserOps[i].AccountProof[:], accountIndexHelper)
+		accountIndexHelper := kernel.IndexToMerkleHelper(api, b.CreateUserOps[i].AccountIndex, len(b.CreateUserOps[i].AccountProof))
+		kernel.VerifyMerkleProof(api, b.CreateUserOps[i].BeforeAccountTreeRoot, EmptyAccountLeafNodeHash, b.CreateUserOps[i].AccountProof[:], accountIndexHelper)
 		var totalUserEquity Variable = 0
 		var totalUserDebt Variable = 0
 		userAssets := b.CreateUserOps[i].Assets
@@ -138,7 +138,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 		// Strictly-increasing AssetIndex enforces uniqueness.
 		for j := 0; j < len(userAssets)-1; j++ {
 			r.Check(userAssets[j].AssetIndex, 16)
-			corecircuit.AssertLess(api, r, userAssets[j].AssetIndex, userAssets[j+1].AssetIndex, 16)
+			kernel.AssertLess(api, r, userAssets[j].AssetIndex, userAssets[j+1].AssetIndex, 16)
 		}
 
 		// Pack 15 asset indexes per field element, then hash.
@@ -182,7 +182,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 			flattenAssetFieldsForHash[j*numOfAssetsFields+3] = userCollateral
 
 			// Sanity: pledged collateral can't exceed equity per asset.
-			corecircuit.AssertLessOrEqual(api, r, userCollateral, userEquity, 64)
+			kernel.AssertLessOrEqual(api, r, userCollateral, userEquity, 64)
 
 			// T2 per-asset haircut multiply:
 			//   collateralBpValue = userCollateral × assetPrice × haircut  (~144 bits)
@@ -206,12 +206,12 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 		r.Check(totalUserDebt, 128)
 		r.Check(totalUserCollateralRealValue, 128)
 		// T2 defining constraint: TotalDebt ≤ haircut-weighted TotalCollateral.
-		corecircuit.AssertLessOrEqual(api, r, totalUserDebt, totalUserCollateralRealValue, 128)
+		kernel.AssertLessOrEqual(api, r, totalUserDebt, totalUserCollateralRealValue, 128)
 
 		// Account leaf — universal 5-input Poseidon.
-		userAssetsCommitment := corecircuit.ComputeFlatUint64Commitment(api, flattenAssetFieldsForHash)
+		userAssetsCommitment := kernel.ComputeFlatUint64Commitment(api, flattenAssetFieldsForHash)
 		accountHash := poseidon.Poseidon(api, b.CreateUserOps[i].AccountIdHash, totalUserEquity, totalUserDebt, totalUserCollateralRealValue, userAssetsCommitment)
-		actualAccountTreeRoot := corecircuit.UpdateMerkleProof(api, accountHash, b.CreateUserOps[i].AccountProof[:], accountIndexHelper)
+		actualAccountTreeRoot := kernel.UpdateMerkleProof(api, accountHash, b.CreateUserOps[i].AccountProof[:], accountIndexHelper)
 		api.AssertIsEqual(actualAccountTreeRoot, b.CreateUserOps[i].AfterAccountTreeRoot)
 
 		moduleUserOps[i] = t2spec.CircuitUserOp{

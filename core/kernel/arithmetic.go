@@ -1,4 +1,4 @@
-package circuit
+package kernel
 
 import (
 	"math/big"

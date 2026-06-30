@@ -21,7 +21,7 @@ package alpha
 import (
 	"math/big"
 
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	"github.com/consensys/gnark/frontend"
 )
@@ -38,11 +38,11 @@ import (
 type AlphaInputs struct {
 	// Public are module public-input scalars (e.g. a regulator's
 	// daily_limit). Tagged public so the verifier checks them (M8 §4).
-	Public []corecircuit.Variable `gnark:",public"`
+	Public []kernel.Variable `gnark:",public"`
 	// PerUser[i] holds the module's private inputs for user i.
-	PerUser [][]corecircuit.Variable
+	PerUser [][]kernel.Variable
 	// PerAsset[j] holds the module's private inputs for asset j.
-	PerAsset [][]corecircuit.Variable
+	PerAsset [][]kernel.Variable
 }
 
 // AlphaShape declares the sizes of a module's AlphaInputs so NewCircuit can
@@ -70,18 +70,18 @@ type Shaped interface {
 func MakeInputs(shape AlphaShape, nbUsers, nbAssets int) AlphaInputs {
 	var in AlphaInputs
 	if shape.NbPublic > 0 {
-		in.Public = make([]corecircuit.Variable, shape.NbPublic)
+		in.Public = make([]kernel.Variable, shape.NbPublic)
 	}
 	if shape.PerUser > 0 {
-		in.PerUser = make([][]corecircuit.Variable, nbUsers)
+		in.PerUser = make([][]kernel.Variable, nbUsers)
 		for i := range in.PerUser {
-			in.PerUser[i] = make([]corecircuit.Variable, shape.PerUser)
+			in.PerUser[i] = make([]kernel.Variable, shape.PerUser)
 		}
 	}
 	if shape.PerAsset > 0 {
-		in.PerAsset = make([][]corecircuit.Variable, nbAssets)
+		in.PerAsset = make([][]kernel.Variable, nbAssets)
 		for j := range in.PerAsset {
-			in.PerAsset[j] = make([]corecircuit.Variable, shape.PerAsset)
+			in.PerAsset[j] = make([]kernel.Variable, shape.PerAsset)
 		}
 	}
 	return in
@@ -142,24 +142,24 @@ func (v Values) IsEmpty() bool {
 func (v Values) Assign() AlphaInputs {
 	var in AlphaInputs
 	if len(v.Public) > 0 {
-		in.Public = make([]corecircuit.Variable, len(v.Public))
+		in.Public = make([]kernel.Variable, len(v.Public))
 		for i, x := range v.Public {
 			in.Public[i] = x
 		}
 	}
 	if len(v.PerUser) > 0 {
-		in.PerUser = make([][]corecircuit.Variable, len(v.PerUser))
+		in.PerUser = make([][]kernel.Variable, len(v.PerUser))
 		for i, row := range v.PerUser {
-			in.PerUser[i] = make([]corecircuit.Variable, len(row))
+			in.PerUser[i] = make([]kernel.Variable, len(row))
 			for j, x := range row {
 				in.PerUser[i][j] = x
 			}
 		}
 	}
 	if len(v.PerAsset) > 0 {
-		in.PerAsset = make([][]corecircuit.Variable, len(v.PerAsset))
+		in.PerAsset = make([][]kernel.Variable, len(v.PerAsset))
 		for i, row := range v.PerAsset {
-			in.PerAsset[i] = make([]corecircuit.Variable, len(row))
+			in.PerAsset[i] = make([]kernel.Variable, len(row))
 			for j, x := range row {
 				in.PerAsset[i][j] = x
 			}
@@ -182,17 +182,17 @@ func (v Values) Assign() AlphaInputs {
 // runtime one).
 type UniversalBase interface {
 	NumUsers() int
-	UserAccountIndex(i int) corecircuit.Variable
-	UserAccountIDHash(i int) corecircuit.Variable
-	UserTotalEquity(i int) corecircuit.Variable
-	UserTotalDebt(i int) corecircuit.Variable
+	UserAccountIndex(i int) kernel.Variable
+	UserAccountIDHash(i int) kernel.Variable
+	UserTotalEquity(i int) kernel.Variable
+	UserTotalDebt(i int) kernel.Variable
 
 	NumAssets() int
-	AssetBasePrice(j int) corecircuit.Variable
-	AssetTotalEquityBefore(j int) corecircuit.Variable
-	AssetTotalDebtBefore(j int) corecircuit.Variable
-	AssetTotalEquityAfter(j int) corecircuit.Variable
-	AssetTotalDebtAfter(j int) corecircuit.Variable
+	AssetBasePrice(j int) kernel.Variable
+	AssetTotalEquityBefore(j int) kernel.Variable
+	AssetTotalDebtBefore(j int) kernel.Variable
+	AssetTotalEquityAfter(j int) kernel.Variable
+	AssetTotalDebtAfter(j int) kernel.Variable
 
 	Rangechecker() frontend.Rangechecker
 }

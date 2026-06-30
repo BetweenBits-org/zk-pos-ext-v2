@@ -256,7 +256,7 @@ zk 없이, **감사인 재계산 + 발표 root 불변성** 을 신뢰 뿌리로 
 - **범위** — **T1 전용** (순잔고가 깔끔히 정의되는 모델), 부채까지만. reserves
   (온체인 지갑 총액)는 감사 input으로 받아 `RunAudit` 이 `Reserves ≥ Liabilities` 만
   비교 (멀티체인 RPC/지갑검증은 scope 밖).
-- **격리** — `core/circuit`·`pkg/{keygen,prover}`·groth16·`.pk`/`.vk`·ceremony 에
+- **격리** — `core/kernel`·`pkg/{keygen,prover}`·groth16·`.pk`/`.vk`·ceremony 에
   **import 의존 0**. 메인 zk 라인을 약화시키지 않도록 구조적으로 분리.
 
 CLI: `attest` (sum-root + reconcile 발행) → `verify-user` (사용자 sum-inclusion) →

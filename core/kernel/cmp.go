@@ -1,4 +1,4 @@
-package circuit
+package kernel
 
 import (
 	"github.com/consensys/gnark/frontend"

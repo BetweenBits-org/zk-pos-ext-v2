@@ -1,4 +1,4 @@
-package circuit_test
+package kernel_test
 
 import (
 	"math/big"
@@ -9,8 +9,8 @@ import (
 	"github.com/consensys/gnark/frontend"
 	"github.com/consensys/gnark/frontend/cs/r1cs"
 
+	circposeidon "github.com/BetweenBits-org/zk-pos-ext/core/kernel/poseidon"
 	hostposeidon "github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
-	circposeidon "github.com/BetweenBits-org/zk-pos-ext/core/circuit/poseidon"
 )
 
 type compressCircuit struct {
@@ -24,7 +24,7 @@ func (c *compressCircuit) Define(api frontend.API) error {
 }
 
 // TestEngineCompressHostMatchesCircuit checks host core/poseidon.Compress ==
-// circuit core/circuit/poseidon.Compress for the Merkle 2-to-1 nodes. Both call
+// circuit core/kernel/poseidon.Compress for the Merkle 2-to-1 nodes. Both call
 // the same upstream Poseidon2 width-2 permutation, so a host-built SMT root
 // equals what the circuit folds from the same siblings. Compile+Solve only
 // (runs under -short).

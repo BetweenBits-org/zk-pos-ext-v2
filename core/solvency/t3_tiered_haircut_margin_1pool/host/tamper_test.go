@@ -4,7 +4,7 @@ import (
 	"math/big"
 	"testing"
 
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
 	t3circuit "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t3_tiered_haircut_margin_1pool/circuit"
 	t3spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t3_tiered_haircut_margin_1pool/spec"
 	"github.com/BetweenBits-org/zk-pos-ext/core/tree"
@@ -49,7 +49,7 @@ func TestT3FullBatchTamperRejection(t *testing.T) {
 	)
 	tiers := []int{userAssetCounts}
 
-	solver.RegisterHint(corecircuit.IntegerDivision)
+	solver.RegisterHint(kernel.IntegerDivision)
 
 	shape := t3circuit.NewBatchCreateUserCircuit(userAssetCounts, capacity, usersPerBatch)
 	ccs, err := frontend.Compile(ecc.BN254.ScalarField(), r1cs.NewBuilder, shape, frontend.IgnoreUnconstrainedInputs())

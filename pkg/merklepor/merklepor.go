@@ -16,7 +16,7 @@
 //
 // The engine is dispatched on profile.Model but T1-only by product scope
 // (gate G19, D3): the net liability a sum tree commits to is well defined
-// only for t1_simple_margin. It holds zero dependency on core/circuit,
+// only for t1_simple_margin. It holds zero dependency on core/kernel,
 // gnark, keygen, or prover — the zk PoS line is unaffected.
 package merklepor
 

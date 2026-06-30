@@ -2,8 +2,8 @@ package circuit
 
 import (
 	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
-	"github.com/BetweenBits-org/zk-pos-ext/core/circuit/poseidon"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel/poseidon"
 	t4spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t4_tiered_haircut_margin_3pool/spec"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	"github.com/consensys/gnark/std/lookup/logderivlookup"
@@ -101,7 +101,7 @@ func NewBatchCreateUserCircuit(userAssetCounts, allAssetCounts, batchCounts uint
 //     (accumulated from BeforeCexAssets + per-user deltas)
 //  8. CreateUserOps roots chain (op[i].After == op[i+1].Before)
 func (b BatchCreateUserCircuit) Define(api API) error {
-	actualBatchCommitment := corecircuit.BatchCommitment(
+	actualBatchCommitment := kernel.BatchCommitment(
 		api, b.BeforeAccountTreeRoot, b.AfterAccountTreeRoot,
 		b.BeforeCEXAssetsCommitment, b.AfterCEXAssetsCommitment,
 	)
@@ -144,8 +144,8 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 	moduleUserOps := make([]t4spec.CircuitUserOp, len(b.CreateUserOps))
 
 	for i := 0; i < len(b.CreateUserOps); i++ {
-		accountIndexHelper := corecircuit.AccountIndexToMerkleHelper(api, b.CreateUserOps[i].AccountIndex)
-		corecircuit.VerifyMerkleProof(api, b.CreateUserOps[i].BeforeAccountTreeRoot, EmptyAccountLeafNodeHash, b.CreateUserOps[i].AccountProof[:], accountIndexHelper)
+		accountIndexHelper := kernel.IndexToMerkleHelper(api, b.CreateUserOps[i].AccountIndex, len(b.CreateUserOps[i].AccountProof))
+		kernel.VerifyMerkleProof(api, b.CreateUserOps[i].BeforeAccountTreeRoot, EmptyAccountLeafNodeHash, b.CreateUserOps[i].AccountProof[:], accountIndexHelper)
 		var totalUserEquity Variable = 0
 		var totalUserDebt Variable = 0
 		userAssets := b.CreateUserOps[i].Assets
@@ -163,7 +163,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 		// Strictly-increasing AssetIndex enforces uniqueness across the user's assets.
 		for j := 0; j < len(userAssets)-1; j++ {
 			r.Check(userAssets[j].AssetIndex, 16)
-			corecircuit.AssertLess(api, r, userAssets[j].AssetIndex, userAssets[j+1].AssetIndex, 16)
+			kernel.AssertLess(api, r, userAssets[j].AssetIndex, userAssets[j+1].AssetIndex, 16)
 		}
 
 		// Pack 15 asset indexes (each <2^16) per field element, then hash.
@@ -212,7 +212,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 
 			assetTotalCollateral := api.Add(userLoanCollateral, userMarginCollateral, userPortfolioMarginCollateral)
 			r.Check(assetTotalCollateral, 64)
-			corecircuit.AssertLessOrEqual(api, r, assetTotalCollateral, userEquity, 64)
+			kernel.AssertLessOrEqual(api, r, assetTotalCollateral, userEquity, 64)
 
 			loanRealValue := getAndCheckTierRatiosQueryResults(api, r, loanTierRatiosTable, userAssets[j].AssetIndex,
 				userLoanCollateral,
@@ -251,10 +251,10 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 
 		r.Check(totalUserDebt, 128)
 		r.Check(totalUserCollateralRealValue, 128)
-		corecircuit.AssertLessOrEqual(api, r, totalUserDebt, totalUserCollateralRealValue, 128)
-		userAssetsCommitment := corecircuit.ComputeFlatUint64Commitment(api, flattenAssetFieldsForHash)
+		kernel.AssertLessOrEqual(api, r, totalUserDebt, totalUserCollateralRealValue, 128)
+		userAssetsCommitment := kernel.ComputeFlatUint64Commitment(api, flattenAssetFieldsForHash)
 		accountHash := poseidon.Poseidon(api, b.CreateUserOps[i].AccountIdHash, totalUserEquity, totalUserDebt, totalUserCollateralRealValue, userAssetsCommitment)
-		actualAccountTreeRoot := corecircuit.UpdateMerkleProof(api, accountHash, b.CreateUserOps[i].AccountProof[:], accountIndexHelper)
+		actualAccountTreeRoot := kernel.UpdateMerkleProof(api, accountHash, b.CreateUserOps[i].AccountProof[:], accountIndexHelper)
 		api.AssertIsEqual(actualAccountTreeRoot, b.CreateUserOps[i].AfterAccountTreeRoot)
 
 		moduleUserOps[i] = t4spec.CircuitUserOp{
@@ -331,7 +331,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 // toCircuitCexAssetView translates the in-circuit CexAssetInfo slice
 // into the t4spec.CircuitCexAsset view shape exposed to
 // ConstraintModule hooks. Field types match underneath
-// (corecircuit.Variable everywhere), so this is a flat copy — no
+// (kernel.Variable everywhere), so this is a flat copy — no
 // in-circuit constraints are emitted.
 func toCircuitCexAssetView(src []CexAssetInfo) []t4spec.CircuitCexAsset {
 	out := make([]t4spec.CircuitCexAsset, len(src))

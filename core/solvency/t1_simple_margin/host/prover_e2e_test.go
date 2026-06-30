@@ -6,7 +6,7 @@ import (
 	"math/big"
 	"testing"
 
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
 	t1circuit "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/circuit"
 	t1spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/spec"
 	"github.com/BetweenBits-org/zk-pos-ext/core/tree"
@@ -23,8 +23,8 @@ import (
 // a minimal in-memory testdata equivalent to the
 // profile/t1_reference/testdata/happy/ shape, then:
 //
-//   build SMT → buildBatch → SetBatchCreateUserCircuitWitness →
-//   frontend.NewWitness → groth16.Setup → groth16.Prove + Verify.
+//	build SMT → buildBatch → SetBatchCreateUserCircuitWitness →
+//	frontend.NewWitness → groth16.Setup → groth16.Prove + Verify.
 //
 // On EC2 the smoke fails with "constraint #16677 is not satisfied" at
 // Prove. This test exercises the same circuit + host code path so a
@@ -142,7 +142,7 @@ func TestT1ProverEndToEnd(t *testing.T) {
 	}
 
 	// 8. Register IntegerDivision hint (G1 service-side resolution).
-	solver.RegisterHint(corecircuit.IntegerDivision)
+	solver.RegisterHint(kernel.IntegerDivision)
 
 	// 9. Build full + public witness.
 	w, err := frontend.NewWitness(circuitWitness, ecc.BN254.ScalarField())

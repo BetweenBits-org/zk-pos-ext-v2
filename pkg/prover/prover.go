@@ -13,7 +13,7 @@
 // identifiers resolved against the injected vfs.KeyOpener (the cmd shim
 // wraps the keys directory). config.json keeps DB DSN only.
 //
-// G1 carryover: solver.RegisterHint(corecircuit.IntegerDivision) is
+// G1 carryover: solver.RegisterHint(kernel.IntegerDivision) is
 // called inside Run at startup. Witness solving requires the prover's
 // hint registration to match the .r1cs's reference.
 //
@@ -46,9 +46,9 @@ import (
 	"fmt"
 	"time"
 
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
 	corehost "github.com/BetweenBits-org/zk-pos-ext/core/host"
 	"github.com/BetweenBits-org/zk-pos-ext/core/io/vfs"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	pconfig "github.com/BetweenBits-org/zk-pos-ext/pkg/prover/config"
 	"github.com/BetweenBits-org/zk-pos-ext/profile/declarative"
@@ -138,7 +138,7 @@ func Run(ctx context.Context, opts Options) error {
 	// G1 carryover — the zkpor circuit's IntegerDivision hint must be
 	// registered with the solver before groth16.Prove can solve the
 	// witness, otherwise the solver can't resolve hint outputs.
-	solver.RegisterHint(corecircuit.IntegerDivision)
+	solver.RegisterHint(kernel.IntegerDivision)
 
 	witnessStore := opts.WitnessQueue
 	proofStore := opts.Proofs

@@ -12,7 +12,7 @@ import (
 // compressKAT freezes the host Merkle 2-to-1 compression identity (M2-revision).
 // Compress(left,right) = upstream Poseidon2 width-2 perm([left,right])[1]+right.
 // Any change here is a hash-identity change requiring re-ceremony + re-audit
-// (G21); the circuit guard (core/circuit) cross-checks host==circuit.
+// (G21); the circuit guard (core/kernel) cross-checks host==circuit.
 var compressKAT = []struct {
 	l, r uint64
 	want string // decimal

@@ -2,8 +2,8 @@ package circuit
 
 import (
 	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
-	"github.com/BetweenBits-org/zk-pos-ext/core/circuit/poseidon"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel/poseidon"
 	t3spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t3_tiered_haircut_margin_1pool/spec"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	"github.com/consensys/gnark/std/lookup/logderivlookup"
@@ -93,7 +93,7 @@ func NewBatchCreateUserCircuit(userAssetCounts, allAssetCounts, batchCounts uint
 //
 // 10. ConstraintModule hook fires last (if non-nil)
 func (b BatchCreateUserCircuit) Define(api API) error {
-	actualBatchCommitment := corecircuit.BatchCommitment(
+	actualBatchCommitment := kernel.BatchCommitment(
 		api, b.BeforeAccountTreeRoot, b.AfterAccountTreeRoot,
 		b.BeforeCEXAssetsCommitment, b.AfterCEXAssetsCommitment,
 	)
@@ -130,8 +130,8 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 	moduleUserOps := make([]t3spec.CircuitUserOp, len(b.CreateUserOps))
 
 	for i := 0; i < len(b.CreateUserOps); i++ {
-		accountIndexHelper := corecircuit.AccountIndexToMerkleHelper(api, b.CreateUserOps[i].AccountIndex)
-		corecircuit.VerifyMerkleProof(api, b.CreateUserOps[i].BeforeAccountTreeRoot, EmptyAccountLeafNodeHash, b.CreateUserOps[i].AccountProof[:], accountIndexHelper)
+		accountIndexHelper := kernel.IndexToMerkleHelper(api, b.CreateUserOps[i].AccountIndex, len(b.CreateUserOps[i].AccountProof))
+		kernel.VerifyMerkleProof(api, b.CreateUserOps[i].BeforeAccountTreeRoot, EmptyAccountLeafNodeHash, b.CreateUserOps[i].AccountProof[:], accountIndexHelper)
 		var totalUserEquity Variable = 0
 		var totalUserDebt Variable = 0
 		userAssets := b.CreateUserOps[i].Assets
@@ -149,7 +149,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 		// Strictly-increasing AssetIndex enforces uniqueness.
 		for j := 0; j < len(userAssets)-1; j++ {
 			r.Check(userAssets[j].AssetIndex, 16)
-			corecircuit.AssertLess(api, r, userAssets[j].AssetIndex, userAssets[j+1].AssetIndex, 16)
+			kernel.AssertLess(api, r, userAssets[j].AssetIndex, userAssets[j+1].AssetIndex, 16)
 		}
 
 		// Pack 15 asset indexes per field element, then hash.
@@ -193,7 +193,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 			flattenAssetFieldsForHash[j*numOfAssetsFields+3] = userCollateral
 
 			// Per-asset sanity: pledged collateral can't exceed equity.
-			corecircuit.AssertLessOrEqual(api, r, userCollateral, userEquity, 64)
+			kernel.AssertLessOrEqual(api, r, userCollateral, userEquity, 64)
 
 			collateralRealValue := getAndCheckTierRatiosQueryResults(api, r, collateralTierRatiosTable, userAssets[j].AssetIndex,
 				userCollateral,
@@ -219,14 +219,14 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 		r.Check(totalUserDebt, 128)
 		r.Check(totalUserCollateralRealValue, 128)
 		// T3 defining constraint: debt ≤ haircut(collateral) at account level.
-		corecircuit.AssertLessOrEqual(api, r, totalUserDebt, totalUserCollateralRealValue, 128)
+		kernel.AssertLessOrEqual(api, r, totalUserDebt, totalUserCollateralRealValue, 128)
 
 		// Account leaf: universal 5-input Poseidon
 		// (AccountID, TotalEquity, TotalDebt, TotalCollateral,
 		// AssetsCommitment) — same signature as every other model.
-		userAssetsCommitment := corecircuit.ComputeFlatUint64Commitment(api, flattenAssetFieldsForHash)
+		userAssetsCommitment := kernel.ComputeFlatUint64Commitment(api, flattenAssetFieldsForHash)
 		accountHash := poseidon.Poseidon(api, b.CreateUserOps[i].AccountIdHash, totalUserEquity, totalUserDebt, totalUserCollateralRealValue, userAssetsCommitment)
-		actualAccountTreeRoot := corecircuit.UpdateMerkleProof(api, accountHash, b.CreateUserOps[i].AccountProof[:], accountIndexHelper)
+		actualAccountTreeRoot := kernel.UpdateMerkleProof(api, accountHash, b.CreateUserOps[i].AccountProof[:], accountIndexHelper)
 		api.AssertIsEqual(actualAccountTreeRoot, b.CreateUserOps[i].AfterAccountTreeRoot)
 
 		moduleUserOps[i] = t3spec.CircuitUserOp{

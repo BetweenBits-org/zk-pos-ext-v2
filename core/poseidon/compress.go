@@ -21,7 +21,7 @@ var compressPerm = poseidon2.NewDefaultPermutation()
 //	Compress(left, right) = perm([left, right])[1] + right
 //
 // (Davies-Meyer style feed-forward), computed with a SINGLE permutation. It is
-// the host counterpart of the in-circuit core/circuit/poseidon.Compressor and
+// the host counterpart of the in-circuit core/kernel/poseidon.Compressor and
 // produces byte-identical results (both call the same upstream width-2
 // permutation), so a host-built Merkle tree root equals what the circuit folds
 // from the same siblings.

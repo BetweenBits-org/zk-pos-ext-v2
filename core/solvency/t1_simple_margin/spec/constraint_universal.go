@@ -2,7 +2,7 @@ package spec
 
 import (
 	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
 	"github.com/consensys/gnark/frontend"
 )
 
@@ -15,17 +15,25 @@ func (c ConstraintContext) AsUniversal() alpha.UniversalBase { return universalV
 // universalView adapts ConstraintContext to alpha.UniversalBase.
 type universalView struct{ c ConstraintContext }
 
-func (v universalView) NumUsers() int                                { return len(v.c.UserOps) }
-func (v universalView) UserAccountIndex(i int) corecircuit.Variable  { return v.c.UserOps[i].AccountIndex }
-func (v universalView) UserAccountIDHash(i int) corecircuit.Variable { return v.c.UserOps[i].AccountIDHash }
-func (v universalView) UserTotalEquity(i int) corecircuit.Variable   { return v.c.UserOps[i].TotalUserEquity }
-func (v universalView) UserTotalDebt(i int) corecircuit.Variable     { return v.c.UserOps[i].TotalUserDebt }
+func (v universalView) NumUsers() int                           { return len(v.c.UserOps) }
+func (v universalView) UserAccountIndex(i int) kernel.Variable  { return v.c.UserOps[i].AccountIndex }
+func (v universalView) UserAccountIDHash(i int) kernel.Variable { return v.c.UserOps[i].AccountIDHash }
+func (v universalView) UserTotalEquity(i int) kernel.Variable   { return v.c.UserOps[i].TotalUserEquity }
+func (v universalView) UserTotalDebt(i int) kernel.Variable     { return v.c.UserOps[i].TotalUserDebt }
 
-func (v universalView) NumAssets() int                                    { return len(v.c.BeforeCexAssets) }
-func (v universalView) AssetBasePrice(j int) corecircuit.Variable         { return v.c.BeforeCexAssets[j].BasePrice }
-func (v universalView) AssetTotalEquityBefore(j int) corecircuit.Variable { return v.c.BeforeCexAssets[j].TotalEquity }
-func (v universalView) AssetTotalDebtBefore(j int) corecircuit.Variable   { return v.c.BeforeCexAssets[j].TotalDebt }
-func (v universalView) AssetTotalEquityAfter(j int) corecircuit.Variable  { return v.c.AfterCexAssets[j].TotalEquity }
-func (v universalView) AssetTotalDebtAfter(j int) corecircuit.Variable    { return v.c.AfterCexAssets[j].TotalDebt }
+func (v universalView) NumAssets() int                       { return len(v.c.BeforeCexAssets) }
+func (v universalView) AssetBasePrice(j int) kernel.Variable { return v.c.BeforeCexAssets[j].BasePrice }
+func (v universalView) AssetTotalEquityBefore(j int) kernel.Variable {
+	return v.c.BeforeCexAssets[j].TotalEquity
+}
+func (v universalView) AssetTotalDebtBefore(j int) kernel.Variable {
+	return v.c.BeforeCexAssets[j].TotalDebt
+}
+func (v universalView) AssetTotalEquityAfter(j int) kernel.Variable {
+	return v.c.AfterCexAssets[j].TotalEquity
+}
+func (v universalView) AssetTotalDebtAfter(j int) kernel.Variable {
+	return v.c.AfterCexAssets[j].TotalDebt
+}
 
 func (v universalView) Rangechecker() frontend.Rangechecker { return v.c.R }

@@ -18,7 +18,7 @@ ceremony / customer 마이그레이션 / 카탈로그 ID 변경이 동반된다.
 | 4 | `PRODUCTION_ROADMAP.md` | stage·timing. 이 문서의 lock 들은 ROADMAP 진행과 충돌해선 안 됨. |
 
 > **v2 M9 (제안 / 게이트 G23, 미구현 — `docs/M9_POA_PILLAR.md`):** 이 문서의
-> module+profile lock 은 **PoL 기둥**을 전제한다. M9 는 `core/circuit`(c1~c4
+> module+profile lock 은 **PoL 기둥**을 전제한다. M9 는 `core/kernel`(c1~c4
 > 메커니즘)을 의미-중립 **커널**로 공식화하고 그 위에 **PoA(자산측) 기둥
 > `core/reserves`** 를 2nd 소비자로 추가한다 — `ConstraintModule`/Composite/
 > registry 규약은 양 기둥이 공유(커널 소속). 커널 공식화는 PoL r1cs 를
@@ -124,7 +124,7 @@ witness 의 read-only view 만 제공한다. 다음이 명시적으로 금지:
 계산한다 (in-circuit 비용 약간 증가하지만 composition 의 격리 유지).
 
 만약 두 module 이 같은 derived value 를 자주 쓴다면 — 그건 그 derived
-value 를 `core/circuit/` 헬퍼로 승격할 신호 (G11). 여기서는 모듈 간
+value 를 `core/kernel/` 헬퍼로 승격할 신호 (G11). 여기서는 모듈 간
 ctx 공유로 풀지 않는다.
 
 # 4. Param-As-Public-Input

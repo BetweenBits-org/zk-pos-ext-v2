@@ -1,7 +1,7 @@
-package circuit
+package kernel
 
 import (
-	"github.com/BetweenBits-org/zk-pos-ext/core/circuit/poseidon"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel/poseidon"
 )
 
 // ComputeFlatUint64Commitment packs an array of uint64-bounded
@@ -51,12 +51,13 @@ func ComputeFlatUint64Commitment(api API, flatValues []Variable) Variable {
 // BatchCommitment returns the four-input Poseidon hash that becomes
 // the public input of the batch proof:
 //
-//	Poseidon(beforeAccountRoot, afterAccountRoot, beforeCexCommit, afterCexCommit)
+//	Poseidon(beforeRoot, afterRoot, beforeAggCommit, afterAggCommit)
 //
-// Universal across all solvency models — the 4-input shape is the
-// standard verifier interface. Models vary in *what*
-// beforeCexCommit / afterCexCommit commit to, but the batch-
-// commitment shape itself is invariant.
-func BatchCommitment(api API, beforeAccountRoot, afterAccountRoot, beforeCexCommit, afterCexCommit Variable) Variable {
-	return poseidon.Poseidon(api, beforeAccountRoot, afterAccountRoot, beforeCexCommit, afterCexCommit)
+// Universal across all pillars and solvency models — the 4-input shape
+// is the standard verifier interface. Consumers vary in *what* the
+// before/after aggregate commitments commit to (PoL: per-asset CEX
+// totals; PoA: reserve totals), but the batch-commitment shape itself
+// is invariant.
+func BatchCommitment(api API, beforeRoot, afterRoot, beforeAggCommit, afterAggCommit Variable) Variable {
+	return poseidon.Poseidon(api, beforeRoot, afterRoot, beforeAggCommit, afterAggCommit)
 }

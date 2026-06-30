@@ -2,8 +2,8 @@ package circuit
 
 import (
 	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
-	"github.com/BetweenBits-org/zk-pos-ext/core/circuit/poseidon"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel/poseidon"
 	t1spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/spec"
 	"github.com/consensys/gnark/std/lookup/logderivlookup"
 	"github.com/consensys/gnark/std/rangecheck"
@@ -112,7 +112,7 @@ func NewBatchCreateUserCircuit(userAssetCounts, allAssetCounts, batchCounts uint
 //  9. ConstraintModule hook (if non-nil) fires last with the same
 //     before/after CEX view + per-user totals the base circuit produced.
 func (b BatchCreateUserCircuit) Define(api API) error {
-	actualBatchCommitment := corecircuit.BatchCommitment(
+	actualBatchCommitment := kernel.BatchCommitment(
 		api, b.BeforeAccountTreeRoot, b.AfterAccountTreeRoot,
 		b.BeforeCEXAssetsCommitment, b.AfterCEXAssetsCommitment,
 	)
@@ -152,8 +152,8 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 	moduleUserOps := make([]t1spec.CircuitUserOp, len(b.CreateUserOps))
 
 	for i := range b.CreateUserOps {
-		accountIndexHelper := corecircuit.AccountIndexToMerkleHelper(api, b.CreateUserOps[i].AccountIndex)
-		corecircuit.VerifyMerkleProof(
+		accountIndexHelper := kernel.IndexToMerkleHelper(api, b.CreateUserOps[i].AccountIndex, len(b.CreateUserOps[i].AccountProof))
+		kernel.VerifyMerkleProof(
 			api, b.CreateUserOps[i].BeforeAccountTreeRoot,
 			EmptyAccountLeafNodeHash, b.CreateUserOps[i].AccountProof[:], accountIndexHelper,
 		)
@@ -171,7 +171,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 		// Strictly-increasing AssetIndex enforces uniqueness across the user's assets.
 		for j := 0; j < len(userAssets)-1; j++ {
 			r.Check(userAssets[j].AssetIndex, 16)
-			corecircuit.AssertLess(api, r, userAssets[j].AssetIndex, userAssets[j+1].AssetIndex, 16)
+			kernel.AssertLess(api, r, userAssets[j].AssetIndex, userAssets[j+1].AssetIndex, 16)
 		}
 
 		// Pack 15 asset indexes (each <2^16) per field element, then hash —
@@ -229,7 +229,7 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 		// Account-level solvency: TotalEquity ≥ TotalDebt in USD value.
 		// Trivially satisfied for spot users (debt=0). The defining T1
 		// constraint. NOp form (T4-style) for 128-bit scaled values.
-		corecircuit.AssertLessOrEqual(api, r, totalUserDebt, totalUserEquity, 128)
+		kernel.AssertLessOrEqual(api, r, totalUserDebt, totalUserEquity, 128)
 
 		// Accumulate per-slot equity AND debt into the running AfterCex view.
 		for j := range b.CreateUserOps[i].AssetsForUpdateCex {
@@ -248,11 +248,11 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 		// Slot 4 (TotalCollateral) is pinned to zero — T1 has no
 		// risk-weighted collateral. Empty slots remain at the universal
 		// core/tree empty-leaf hash (Poseidon(0,0,0,0,0)).
-		userAssetsCommitment := corecircuit.ComputeFlatUint64Commitment(api, flattenAssetFieldsForHash)
+		userAssetsCommitment := kernel.ComputeFlatUint64Commitment(api, flattenAssetFieldsForHash)
 		accountHash := poseidon.Poseidon(
 			api, b.CreateUserOps[i].AccountIdHash, totalUserEquity, totalUserDebt, 0, userAssetsCommitment,
 		)
-		actualAccountTreeRoot := corecircuit.UpdateMerkleProof(
+		actualAccountTreeRoot := kernel.UpdateMerkleProof(
 			api, accountHash, b.CreateUserOps[i].AccountProof[:], accountIndexHelper,
 		)
 		api.AssertIsEqual(actualAccountTreeRoot, b.CreateUserOps[i].AfterAccountTreeRoot)
@@ -343,8 +343,8 @@ func (b BatchCreateUserCircuit) Define(api API) error {
 func fillCexAssetCommitment(api API, asset CexAssetInfo, currentIndex int, commitments []Variable) {
 	commitments[currentIndex] = api.Add(
 		api.Add(
-			api.Mul(asset.TotalEquity, corecircuit.TwoToTheOneTwentyEight),
-			api.Mul(asset.TotalDebt, corecircuit.TwoToTheSixtyFour),
+			api.Mul(asset.TotalEquity, kernel.TwoToTheOneTwentyEight),
+			api.Mul(asset.TotalDebt, kernel.TwoToTheSixtyFour),
 		),
 		asset.BasePrice,
 	)

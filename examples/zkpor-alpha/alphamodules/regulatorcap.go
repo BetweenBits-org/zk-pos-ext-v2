@@ -16,7 +16,7 @@ package alphamodules
 
 import (
 	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	"github.com/consensys/gnark/frontend"
 
@@ -68,7 +68,7 @@ func (regulatorDailyCap) Define(api frontend.API, own alpha.AlphaInputs, base al
 	dailyCap := own.Public[0]
 	rc.Check(dailyCap, 128)
 	for i := 0; i < base.NumUsers(); i++ {
-		corecircuit.AssertLessOrEqual(api, rc, base.UserTotalDebt(i), dailyCap, 128)
+		kernel.AssertLessOrEqual(api, rc, base.UserTotalDebt(i), dailyCap, 128)
 	}
 	return nil
 }

@@ -1,4 +1,4 @@
-package circuit_test
+package kernel_test
 
 import (
 	"testing"
@@ -8,7 +8,7 @@ import (
 	"github.com/consensys/gnark/frontend/cs/r1cs"
 	"github.com/consensys/gnark/std/rangecheck"
 
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
 )
 
 const cmpTestBits = 64
@@ -17,7 +17,7 @@ type leqCircuit struct{ A, B frontend.Variable }
 
 func (c *leqCircuit) Define(api frontend.API) error {
 	r := rangecheck.New(api)
-	corecircuit.AssertLessOrEqual(api, r, c.A, c.B, cmpTestBits)
+	kernel.AssertLessOrEqual(api, r, c.A, c.B, cmpTestBits)
 	return nil
 }
 
@@ -25,7 +25,7 @@ type lessCircuit struct{ A, B frontend.Variable }
 
 func (c *lessCircuit) Define(api frontend.API) error {
 	r := rangecheck.New(api)
-	corecircuit.AssertLess(api, r, c.A, c.B, cmpTestBits)
+	kernel.AssertLess(api, r, c.A, c.B, cmpTestBits)
 	return nil
 }
 

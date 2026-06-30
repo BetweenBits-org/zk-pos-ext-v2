@@ -21,7 +21,7 @@ var spongePerm = poseidon2.NewPermutation(safeparams.Width, safeparams.RF, safep
 
 // Poseidon hashes the input field elements with the engine's Poseidon2 SAFE
 // sponge over BN254 (width 16, capacity 2, rate 14). It is byte-identical to
-// the in-circuit hasher in core/circuit/poseidon (TestEnginePoseidonArities),
+// the in-circuit hasher in core/kernel/poseidon (TestEnginePoseidonArities),
 // so a host-computed digest equals what the circuit reconstructs from the same
 // inputs.
 //

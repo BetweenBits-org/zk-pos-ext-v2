@@ -85,10 +85,11 @@ M0  de-risk spikes        ✅ 완료 (2026-06-22) — A/B/C, `docs/M0_DERISK_REP
           2-기둥(PoL+PoA, 커널 공유). PoS+PoA=PoR 에서 스테이블코인 발행(per-holder=No)은
           발행량이 단일 신뢰가능 숫자라 체인이 PoS 제공→엔진 부채-기계 슬롯이 빔; 실제 작업
           = 자산측 **PoA(준비금 ≥ 발행)**. 트리거 = iMKRW reserve-PoR 데모.
-          ✅ S0(doc 비준): `docs/M9_POA_PILLAR.md` + 로드맵 G23/D18 + 01/02 callout. S1~S5 코드 미착수.
+          ✅ S0(비준)+S1(커널 공식화) landed: `core/circuit`→`core/kernel` rename + `merkle.go`
+          core/spec 디커플(depth 파라미터화) + `Account*`→generic; PoL r1cs byte-identical 검증. S2~S5 미착수.
 ```
 
-## Current State (2026-06-30 — M1·M3·M2·M5·M6·M4·M2R·M7·M8 landed(**G22 closed**); **M9 2-기둥 PoR(PoA) = S0 게이트 비준 landed**(설계 doc 만; S1~S5 코드 미착수, 게이트 **G23 open**))
+## Current State (2026-06-30 — M1·M3·M2·M5·M6·M4·M2R·M7·M8 landed(**G22 closed**); **M9 2-기둥 PoR(PoA): S0(게이트 비준)+S1(커널 공식화) landed**(`core/circuit`→`core/kernel`, PoL 4모델 r1cs byte-identical 검증; S2~S5 코드 미착수, 게이트 **G23 open**))
 
 - **M0 de-risk 완료** (커밋 `16758c2` + roadmap 반영): spike A/B/C. 결론 —
   M3(Poseidon2-GKR) 보류, M2(BN254 Poseidon2) 유지, **비교 재정식화**(46-57%
@@ -226,17 +227,20 @@ customer/regulator alpha 제약을 작성·합성·주입. 설계 = `docs/M8_ALP
   (c1~c4 계정트리+합등식) 슬롯이 빔; 실제 작업 = 자산측 **PoA(준비금 ≥ 발행)** = 엔진 미수행 반쪽.
 - **트리거**: iMKRW reserve-PoR 데모(`http://15.165.47.240:3100/`: 현금+국고채≤1y+RP, 105% 초과담보,
   준비금 머클루트 30s 재계산, 2-of-3 MPC 증명쿼럼, BTC 앵커링) = 자산측 PoR 콘솔(엔진 안 다루는 반쪽).
-- **설계 핵심**: `core/circuit`(merkle·commitment·batch-commit·cmp·poseidon)이 *이미* 의미-중립
-  커널(4모델+`core/alpha` 공유; 유일 누수 `merkle.go→core/spec.AccountTreeDepth`) → "추출"이 아니라
-  **공식화** + 2nd 소비자 `core/reserves`. c4 = claim(`발표==Σ`, 양 기둥)/mechanism(RLC scatter-add,
+- **설계 핵심**: `core/kernel`(구 `core/circuit`; merkle·commitment·batch-commit·cmp·poseidon)이 *이미*
+  의미-중립 커널(4모델+`core/alpha` 공유; 유일 누수였던 `merkle.go→core/spec.AccountTreeDepth`는 S1에서
+  depth 파라미터화로 제거) → "추출"이 아니라 **공식화** + 2nd 소비자 `core/reserves`. c4 = claim(`발표==Σ`, 양 기둥)/mechanism(RLC scatter-add,
   PoL만 — 유저 많고 희소) 두 겹 → PoA 는 포지션 소수·dense 라 **RLC 불필요(직접합)** + 평가(haircut)
   + 커버리지(≥issuance, public input). cadence(30s epoch vs 24h 배치)=**Profile 사안**(커널 단일; c3=epoch).
 - **✅ S0(doc 비준)**: `docs/M9_POA_PILLAR.md`(설계 전문) + `PRODUCTION_ROADMAP.md`(마일스톤 M9·D18·
   Gate G23·track) + `01`/`02` callout. M8 채택 패턴(D15)과 동일(신규 마일스톤 doc-first).
 - **불변식**: PoL 4모델 r1cs byte-identical(차용 audit lock — S1+ 모든 단계 검증). Do-Not: 가짜
   `L[k]` 욱여넣기(leaf 의미 왜곡)·free-floating new_base(인프라 재사용 상실).
-- 🟡 **잔여(코드 미착수)**: S1 커널 공식화(r1cs-preserving)→S2 PoA 회로(`core/reserves`)→S3 host/
-  snapshot(현금·국고채·RP)→S4 keygen(M7 MPC+M4 GPU 재사용)→S5 e2e+PoA audit scope. 브랜치엔 S0 doc 만.
+- 🟡 **잔여(코드 미착수)**: S2 PoA 회로(`core/reserves`: 구성증명+평가+커버리지)→S3 host/snapshot
+  (현금·국고채·RP)→S4 keygen(M7 MPC+M4 GPU 재사용)→S5 e2e+PoA audit scope. (S1 커널 공식화 landed.)
+- **S1 상세**: `core/circuit`→`core/kernel`(29 import+alias 정리), `merkle.go` core/spec-free(depth=`len(proofSet)`),
+  `IndexToMerkleHelper`/`BatchCommitment` generic. **price/shape는 `core/spec` 유지**(공유 frozen 계약;
+  batch_shape=PoL-shaped, PoA는 별도 ReserveShape) — M9 doc §3.3 원안 정정. r1cs 검증: t1 `a2958c1b…` 외 4모델 동일.
 - **Open Q**(`docs/M9_POA_PILLAR.md §9`): 커널 경계 범위 / reserve_model 카탈로그화 / PoA 트리 깊이
   / issuance↔온체인 totalSupply 대조 경로 / 런타임 분리 profile / PoA 신규 audit scope.
 

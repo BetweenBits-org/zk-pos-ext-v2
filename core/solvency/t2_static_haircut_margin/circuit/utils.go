@@ -1,7 +1,7 @@
 package circuit
 
 import (
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
 	"github.com/consensys/gnark/frontend"
 )
 
@@ -20,8 +20,8 @@ func getVariableCountOfCexAsset(_ CexAssetInfo) int {
 func fillCexAssetCommitment(api API, asset CexAssetInfo, currentIndex int, commitments []Variable) {
 	counts := getVariableCountOfCexAsset(asset)
 	commitments[currentIndex*counts] = api.Add(
-		api.Mul(asset.TotalEquity, corecircuit.TwoToTheOneTwentyEight),
-		api.Mul(asset.TotalDebt, corecircuit.TwoToTheSixtyFour),
+		api.Mul(asset.TotalEquity, kernel.TwoToTheOneTwentyEight),
+		api.Mul(asset.TotalDebt, kernel.TwoToTheSixtyFour),
 		asset.BasePrice,
 	)
 	// Pack Collateral (64-bit) high + Haircut (16-bit) low.
@@ -38,5 +38,5 @@ func fillCexAssetCommitment(api API, asset CexAssetInfo, currentIndex int, commi
 // Used by the per-asset haircut multiply: realCollateral =
 // (collateral * price * haircut) / 10000.
 func checkAndGetIntegerDivisionRes(api API, r frontend.Rangechecker, dividend Variable) Variable {
-	return corecircuit.CheckedDivByConstant(api, r, dividend, HaircutDenominatorFr, 128, 14)
+	return kernel.CheckedDivByConstant(api, r, dividend, HaircutDenominatorFr, 128, 14)
 }

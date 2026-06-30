@@ -4,7 +4,7 @@ import (
 	"math/big"
 	"testing"
 
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
 	t1circuit "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/circuit"
 	t1spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/spec"
 	"github.com/BetweenBits-org/zk-pos-ext/core/tree"
@@ -18,7 +18,7 @@ import (
 // TestT1FullBatchTamperRejection is the M6 audit full-batch soundness
 // gate (docs/M6_AUDIT.md §4): it closes the M3 §6 leftover by proving
 // that tampered *whole* witnesses are rejected by the solver — not just
-// the isolated mini-circuits in core/circuit/cmp_test.go.
+// the isolated mini-circuits in core/kernel/cmp_test.go.
 //
 // Coverage map (docs/M6_AUDIT.md §4 taxonomy):
 //
@@ -47,7 +47,7 @@ func TestT1FullBatchTamperRejection(t *testing.T) {
 
 	// Register the engine's integer-division hint so the solver resolves
 	// it (the prove path performs the same registration).
-	solver.RegisterHint(corecircuit.IntegerDivision)
+	solver.RegisterHint(kernel.IntegerDivision)
 
 	// Compile the circuit shape ONCE; every case solves the same
 	// constraint system against a different assignment.

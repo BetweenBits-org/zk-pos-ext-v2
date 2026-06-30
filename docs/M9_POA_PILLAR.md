@@ -12,7 +12,7 @@ S1부터. PoL(t1~t4)은 본 작업 동안 **불변**(아래 §7 불변식).
 
 | 우선순위 | 문서 | 이 문서와의 관계 |
 |---:|---|---|
-| 1 | `core/circuit/*`, `core/spec/*` 코드 | 커널 원시연산이 우선. 이 문서는 그 경계의 사용 규약. |
+| 1 | `core/kernel/*`, `core/spec/*` 코드 | 커널 원시연산이 우선. 이 문서는 그 경계의 사용 규약. |
 | 2 | `docs/01-project-context.md` | 컨셉·strong guarantee. 이 문서는 그 컨셉을 *두 번째 기둥*으로 확장. |
 | 3 | `docs/02-module-architecture.md` | module+profile lock. 이 문서는 그 위에 *커널/기둥* lock 추가. |
 | 4 | `PRODUCTION_ROADMAP.md` | G23/M9 stage·gate. 이 문서의 결정과 충돌해선 안 됨. |
@@ -74,28 +74,28 @@ PoR_stablecoin = PoS(???)  +  PoA(준비금 ≥ 발행량)
 
 이 분리가 2-기둥을 자연스럽게 만든다. 코드가 이를 자백한다:
 
-- `core/circuit/merkle.go::VerifyMerkleProof` — `node` 가 유저 계정인지 수탁
+- `core/kernel/merkle.go::VerifyMerkleProof` — `node` 가 유저 계정인지 수탁
   포지션인지 모름. 그냥 field element 를 트리 경로로 압축. *"Universal across
   all solvency models."*
-- `core/circuit/commitment.go::ComputeFlatUint64Commitment` — 주석: *"Each
+- `core/kernel/commitment.go::ComputeFlatUint64Commitment` — 주석: *"Each
   solvency model decides which fields go into `flatValues`."* `{Equity,Debt}`
   든 `{현금액,만기}` 든 모름.
-- `core/circuit/commitment.go::BatchCommitment` — 주석: *"Models vary in
+- `core/kernel/commitment.go::BatchCommitment` — 주석: *"Models vary in
   *what* beforeCexCommit/afterCexCommit commit to, but the batch-commitment
   shape itself is invariant."* "before/after 루트 2 + 집계 2" 구조는 generic;
   `Cex` 라는 *이름*만 PoL-flavored.
 
-**결론**: `core/circuit` 은 *이미* 의미-중립 커널이다(단어만 PoL 냄새).
+**결론**: `core/kernel` 은 *이미* 의미-중립 커널이다(단어만 PoL 냄새).
 "추출"이 아니라 **공식화 + 이름 정리**다.
 
 ---
 
 # 3. 커널 경계
 
-## 3.1 `core/circuit` — 이미 공유 커널
+## 3.1 `core/kernel` — 이미 공유 커널
 
-4개 PoL 모델 + `core/alpha` 가 전부 `core/circuit` 을 import 한다. 의존성도
-거의 깨끗 — **유일한 누수**: `core/circuit/merkle.go → core/spec.AccountTreeDepth`
+4개 PoL 모델 + `core/alpha` 가 전부 `core/kernel` 을 import 한다. 의존성도
+거의 깨끗 — **유일한 누수**: `core/kernel/merkle.go → core/spec.AccountTreeDepth`
 (트리 depth 상수). depth=28 은 *의미*가 아니라 *용량 선택*이다(PoA 는 얕은
 트리면 충분). → 상수를 커널로 옮기거나 shape 파라미터화하면 커널이 PoL-중립.
 
@@ -116,19 +116,30 @@ PoL 이 무거운 RLC 를 쓰는 이유는 유저가 매우 많고 각자 자산
 > 재사용하되, t1 의 `Define` 을 끌어오지 않는다. PoA `Define` 은 t1 보다
 > 훨씬 단순하다.** 이것이 "기둥 분리"가 부담이 아닌 이유.
 
-## 3.3 `core/spec` 파일별 분류
+## 3.3 커널/계약 경계 (S1 결과 — 원안 정정)
 
-| 파일 | 분류 | 근거 |
+원안(§ 초안)은 `price.go`/`batch_shape.go` 도 커널로 올리려 했으나, **S1 실행 중
+정정**: `batch_shape.go` 의 `BatchShape{AssetCountTier, UsersPerBatch}` 는
+`UsersPerBatch` 가 PoL 개념이라 **PoL-shaped**다(PoA 는 자기 `ReserveShape` 를
+S2 에서 가짐). 그리고 `core/spec` 은 *이미 양 기둥이 공유하는 frozen 계약*이라
+거기서 빼낼 실익이 적고 ripple 만 크다. → **price/shape/value-scale 은
+`core/spec` 에 둔다**(공유 선언 계약). 커널 = `core/kernel`(회로 원시연산)만.
+
+| 파일 | 분류 (S1 확정) | 근거 |
 |---|---|---|
-| `price.go` (ValueScale, PriceScaleProvider) | **커널** | 두 기둥 다 "값을 단위로 환산". PoA 도 준비금 평가 |
-| `batch_shape.go` (Shape→KeyName 메커니즘) | **커널** | shape→키 매핑은 generic. `UsersPerBatch` 이름만 PoL → generic화 |
-| `constants.go` | **분할** | ValueScale 상수=커널 / `TierCount`=PoL / `AccountTreeDepth`=커널이되 파라미터화 |
-| `solvency_models.go`, `insolvent.go`, `catalog.go` | **PoL** | t1~t4 카탈로그 엔트리·솔밴시 의미 |
-| `constraint_id.go` | **커널** | 모듈 ID 네이밍은 양 기둥 공유 |
-| `identity.go` (AccountIDProvider) | **분할** | 인터페이스=커널; PoA 는 `CustodyIDProvider` 구현 |
+| `merkle.go`·`commitment.go`·`cmp.go`·`arithmetic.go`·`poseidon/` | **커널 `core/kernel`** | 회로 원시연산. 의미-중립(S1 = core/spec-free) |
+| `price.go` (ValueScale, PriceScaleProvider) | **공유 `core/spec`** | 양 기둥 import. 안 옮김(frozen 계약, 실익 적음) |
+| `batch_shape.go` (`BatchShape`) | **PoL `core/spec`** | `UsersPerBatch` = PoL-shaped. PoA 는 별도 `ReserveShape`(S2) |
+| `constants.go` (`AccountTreeDepth`, `TierCount`) | **PoL `core/spec`** | 커널에서 **파라미터화로 분리**(depth = caller 의 `len(proofSet)`); 상수 자체는 PoL |
+| `solvency_models.go`·`insolvent.go`·`catalog.go`·`identity.go`·`constraint_id.go` | **PoL/공유 `core/spec`** | 솔밴시 카탈로그·계정 의미·ID 규약 |
 
-S1 의 거의 전부 = `merkle.go→core/spec` 디커플 + 위 분류대로 `core/kernel`
-공식화 + `Account*`/`Cex*` → generic 이름. **의미 변화 0** → PoL r1cs 불변.
+→ 두 축 깔끔: **`core/kernel`(회로 원시연산) ⟂ `core/spec`(공유/PoL 선언 계약)**.
+PoA 는 `core/kernel` + `core/spec`(공유분)을 import하고 자기 reserve 타입을 새로 둔다.
+
+**✅ S1 landed**: ① `merkle.go` core/spec 디커플(depth 파라미터화) ② `core/circuit`
+→ `core/kernel` 물리 rename(29 import + alias 정리) ③ `AccountIndexToMerkleHelper`
+→ `IndexToMerkleHelper` · `BatchCommitment` 파라미터 generic(Cex→Agg). **PoL 4모델
+r1cs byte-identical 검증**(t1 sha256 `a2958c1b…edc661c`, NbC 30018/42370/119722/268065).
 
 ---
 
@@ -195,9 +206,10 @@ profile/ops 로 미룬다.
 
 # 6. S0 가 lock 하는 세 결정
 
-1. **커널 네이밍/경계**: `Account*`/`Cex*` → generic 이름, `price.go`+
-   ValueScale+shape 를 `core/kernel` 로, `AccountTreeDepth` 파라미터화.
-   (의미 변화 0 → PoL r1cs 불변)
+1. **커널 네이밍/경계** (S1 확정): `core/circuit`→`core/kernel` rename + `Account*`
+   함수 generic화 + `AccountTreeDepth` 디커플(파라미터화). **price/shape/value-scale
+   은 `core/spec` 유지**(공유 frozen 계약; `batch_shape` 는 PoL-shaped). 의미 변화 0
+   → PoL r1cs byte-identical(검증됨).
 2. **PoA 는 커널 재사용 + 자기 `Define` 신작**: c1/c2/c3/평가 재사용,
    **c4-mechanism(RLC) 은 안 씀**(작고 dense). PoL 의 `Define` 을 끌어오지 않음.
 3. **런타임 분리 = Profile 사안**: 커널은 단일, epoch vs 배치는 deployment.
@@ -233,8 +245,8 @@ profile/ops 로 미룬다.
 
 | 단계 | 내용 | 코드/r1cs |
 |---|---|---|
-| **S0** | 게이트 비준 — 본 doc + 로드맵 G23/M9 + 01/02 callout | 코드 0 |
-| **S1** | 커널 공식화 (`merkle.go→spec` 디커플, `core/kernel` 경계, generic 네이밍) | refactor; **PoL r1cs 4모델 unchanged 검증** |
+| **S0** ✅ | 게이트 비준 — 본 doc + 로드맵 G23/M9 + 01/02 callout | landed (코드 0) |
+| **S1** ✅ | 커널 공식화 — `merkle.go` core/spec 디커플(depth 파라미터화) + `core/circuit`→`core/kernel` rename + `Account*`→generic 네이밍 (price/shape 는 `core/spec` 유지, §3.3) | landed; **PoL 4모델 r1cs byte-identical 검증** |
 | **S2** | PoA 회로 골격 `core/reserves/<model>/` — 구성증명 + 평가(haircut) + 커버리지(≥issuance, public input) | 신규 회로 (PoL 무관) |
 | **S3** | host/snapshot — 준비금 스냅샷 파서(현금·국고채·RP), witness/prover/verifier | 신규 host (Groth16 배선 재사용) |
 | **S4** | ceremony/keygen — reserve shape keygen, 키네이밍 `zkpor.reserve.<…>`, M7 MPC + M4 GPU 재사용 | keygen 확장 |
@@ -246,7 +258,7 @@ profile/ops 로 미룬다.
 
 | ID | 질문 | 정할 시점 |
 |---|---|---|
-| Q-M9-1 | `core/kernel` 의 정확한 경계 — `core/spec` 의 generic(price/shape/constants 일부)을 어디까지 올릴지 vs `core/circuit` 만 rename. | S1 진입 전 |
+| ~~Q-M9-1~~ **resolved (S1)** | 커널 경계 = `core/kernel`(회로 원시연산)만; `price`/`batch_shape`/value-scale 은 `core/spec`(공유 frozen 계약) 유지 — `batch_shape` 는 PoL-shaped, PoA 는 별도 `ReserveShape`. §3.3. | ✅ S1 |
 | Q-M9-2 | reserve_model 카탈로그화 여부 — 단일 reserve model 인가, PoL 처럼 카탈로그(현금-only / 혼합-haircut / RP 포함)인가. rule-of-three 적용? | S2 |
 | Q-M9-3 | PoA leaf 의 트리 깊이 — 수탁 포지션은 소수 → 얕은 트리(또는 트리 없는 벡터 커밋)로 충분한가. | S2 |
 | Q-M9-4 | issuance 입력 신뢰 경로 — 온체인 `totalSupply` 대조(ⓑ)를 verifier 측 어떻게 강제할지(엔진 밖 절차). | S3 |

@@ -39,7 +39,7 @@ var twoToThe128 = new(big.Int).Lsh(big.NewInt(1), 128)
 // tier >= len(assets); the smallest such tier is selected.
 //
 // Byte-equivalent to the in-circuit
-// `corecircuit.ComputeFlatUint64Commitment` over the same flat
+// `kernel.ComputeFlatUint64Commitment` over the same flat
 // sequence — circuit and host paths produce identical commitment
 // bytes for identical inputs. The flat layout is 3 uint64 per asset
 // (Index, Equity, Debt) packed 3-per-field via the universal

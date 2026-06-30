@@ -21,7 +21,7 @@ import (
 // (constants table, audited rF/rP). A width-w permutation absorbs (w-1)
 // elements per call (rate w-1), so a wider width cuts the permutation count.
 //
-// Run: go test ./core/circuit/poseidon/ -run Spike -v
+// Run: go test ./core/kernel/poseidon/ -run Spike -v
 
 func spikeCount(t *testing.T, c frontend.Circuit) int {
 	t.Helper()

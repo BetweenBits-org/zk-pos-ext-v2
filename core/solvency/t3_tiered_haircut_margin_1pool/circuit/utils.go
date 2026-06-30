@@ -3,7 +3,7 @@ package circuit
 import (
 	"math/big"
 
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
 	t3spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t3_tiered_haircut_margin_1pool/spec"
 	"github.com/consensys/gnark/frontend"
 	"github.com/consensys/gnark/std/lookup/logderivlookup"
@@ -41,8 +41,8 @@ func convertTierRatiosToVariables(api API, ratios []TierRatio, res []Variable) {
 func fillCexAssetCommitment(api API, asset CexAssetInfo, currentIndex int, commitments []Variable) {
 	counts := getVariableCountOfCexAsset(asset)
 	commitments[currentIndex*counts] = api.Add(
-		api.Mul(asset.TotalEquity, corecircuit.TwoToTheOneTwentyEight),
-		api.Mul(asset.TotalDebt, corecircuit.TwoToTheSixtyFour),
+		api.Mul(asset.TotalEquity, kernel.TwoToTheOneTwentyEight),
+		api.Mul(asset.TotalDebt, kernel.TwoToTheSixtyFour),
 		asset.BasePrice,
 	)
 	commitments[currentIndex*counts+1] = asset.Collateral
@@ -59,12 +59,12 @@ func generateRapidArithmeticForCollateral(api API, r frontend.Rangechecker, tier
 		api, r,
 		api.Mul(tierRatios[0].BoundaryValue, tierRatios[0].Ratio),
 	)
-	corecircuit.AssertLessOrEqual(api, r, tierRatios[0].Ratio, PercentageMultiplierFr, 8)
-	corecircuit.AssertLessOrEqual(api, r, tierRatios[0].BoundaryValue, MaxTierBoundaryValueFr, 128)
+	kernel.AssertLessOrEqual(api, r, tierRatios[0].Ratio, PercentageMultiplierFr, 8)
+	kernel.AssertLessOrEqual(api, r, tierRatios[0].BoundaryValue, MaxTierBoundaryValueFr, 128)
 	for i := 1; i < len(tierRatios); i++ {
-		corecircuit.AssertLessOrEqual(api, r, tierRatios[i-1].BoundaryValue, tierRatios[i].BoundaryValue, 128)
-		corecircuit.AssertLessOrEqual(api, r, tierRatios[i].Ratio, PercentageMultiplierFr, 8)
-		corecircuit.AssertLessOrEqual(api, r, tierRatios[i].BoundaryValue, MaxTierBoundaryValueFr, 128)
+		kernel.AssertLessOrEqual(api, r, tierRatios[i-1].BoundaryValue, tierRatios[i].BoundaryValue, 128)
+		kernel.AssertLessOrEqual(api, r, tierRatios[i].Ratio, PercentageMultiplierFr, 8)
+		kernel.AssertLessOrEqual(api, r, tierRatios[i].BoundaryValue, MaxTierBoundaryValueFr, 128)
 		diffBoundary := api.Sub(tierRatios[i].BoundaryValue, tierRatios[i-1].BoundaryValue)
 		current := checkAndGetIntegerDivisionRes(api, r, api.Mul(diffBoundary, tierRatios[i].Ratio))
 		tierRatios[i].PrecomputedValue = api.Add(tierRatios[i-1].PrecomputedValue, current)
@@ -78,9 +78,9 @@ func generateRapidArithmeticForCollateral(api API, r frontend.Rangechecker, tier
 }
 
 // checkAndGetIntegerDivisionRes is the t3 specialisation of
-// corecircuit.CheckedDivByConstant — same args as t4.
+// kernel.CheckedDivByConstant — same args as t4.
 func checkAndGetIntegerDivisionRes(api API, r frontend.Rangechecker, dividend Variable) Variable {
-	return corecircuit.CheckedDivByConstant(api, r, dividend, PercentageMultiplierFr, 128, 8)
+	return kernel.CheckedDivByConstant(api, r, dividend, PercentageMultiplierFr, 128, 8)
 }
 
 // getAndCheckTierRatiosQueryResults looks up the user's collateral
@@ -112,7 +112,7 @@ func getAndCheckTierRatiosQueryResults(
 	r.Check(collDiff, 128)
 	api.AssertIsEqual(api.IsZero(collDiff), api.IsZero(collateralValue))
 	upperBoundaryValue := api.Select(api.IsZero(collateralFlag), results[3], MaxTierBoundaryValueFr)
-	corecircuit.AssertLessOrEqual(api, r, collateralValue, upperBoundaryValue, 128)
+	kernel.AssertLessOrEqual(api, r, collateralValue, upperBoundaryValue, 128)
 	diffValue := api.Mul(api.Sub(collateralValue, results[0]), results[4])
 	quotient := checkAndGetIntegerDivisionRes(api, r, diffValue)
 	return api.Select(api.IsZero(collateralFlag), api.Add(results[2], quotient), results[5])

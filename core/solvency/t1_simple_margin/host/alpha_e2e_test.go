@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
 	"github.com/BetweenBits-org/zk-pos-ext/core/snapshot/alphasidecar"
 	t1circuit "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/circuit"
 	t1spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/spec"
@@ -30,7 +30,7 @@ import (
 type demoLimitModule struct{}
 
 func (demoLimitModule) ID() corespec.ConstraintModuleID { return "demo.public_eq_42_v1" }
-func (demoLimitModule) Shape() alpha.AlphaShape          { return alpha.AlphaShape{NbPublic: 1} }
+func (demoLimitModule) Shape() alpha.AlphaShape         { return alpha.AlphaShape{NbPublic: 1} }
 func (demoLimitModule) Define(api frontend.API, own alpha.AlphaInputs, _ t1spec.ConstraintContext) error {
 	api.AssertIsEqual(own.Public[0], 42)
 	return nil
@@ -166,7 +166,7 @@ func TestT1AlphaModuleEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("groth16.Setup: %v", err)
 	}
-	solver.RegisterHint(corecircuit.IntegerDivision)
+	solver.RegisterHint(kernel.IntegerDivision)
 
 	// GOOD: sidecar limit=42 → projected own.Public[0]=42 → Prove + Verify.
 	goodWit := buildRawWitness(demoAlphaPlan(t, "42"))

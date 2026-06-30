@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	t1circuit "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/circuit"
 	corehost "github.com/BetweenBits-org/zk-pos-ext/core/host"
+	t1circuit "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/circuit"
 	"github.com/consensys/gnark-crypto/ecc"
 	"github.com/consensys/gnark/backend/groth16"
 	"github.com/consensys/gnark/constraint"

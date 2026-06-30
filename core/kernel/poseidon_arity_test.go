@@ -1,4 +1,4 @@
-package circuit_test
+package kernel_test
 
 import (
 	"math/big"
@@ -9,8 +9,8 @@ import (
 	"github.com/consensys/gnark/frontend"
 	"github.com/consensys/gnark/frontend/cs/r1cs"
 
+	circposeidon "github.com/BetweenBits-org/zk-pos-ext/core/kernel/poseidon"
 	hostposeidon "github.com/BetweenBits-org/zk-pos-ext/core/poseidon"
-	circposeidon "github.com/BetweenBits-org/zk-pos-ext/core/circuit/poseidon"
 )
 
 type arityCircuit struct {
@@ -24,7 +24,7 @@ func (c *arityCircuit) Define(api frontend.API) error {
 }
 
 // TestEnginePoseidonArities checks host core/poseidon.Poseidon == circuit
-// core/circuit/poseidon.Poseidon across input arities, including the SAFE
+// core/kernel/poseidon.Poseidon across input arities, including the SAFE
 // sponge's rate-14 chunk boundaries (13 = single chunk, 14 = exactly one
 // permutation, 15/16 = spill into a second chunk, 28 = two full chunks, 29 =
 // spill into a third, 100 = large multi-chunk like the per-user commitments).

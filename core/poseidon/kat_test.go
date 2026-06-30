@@ -13,7 +13,7 @@ import (
 // (M2-revision). These values are the engine's account-leaf / commitment hash
 // contract — any change here is a hash-identity change requiring re-ceremony +
 // re-audit (G21). They deliberately differ from the M2 rate-1 Merkle-Damgard
-// vectors; the circuit KAT (core/circuit/poseidon) cross-checks the first
+// vectors; the circuit KAT (core/kernel/poseidon) cross-checks the first
 // against the in-circuit sponge so host==circuit stays frozen. (Merkle 2-to-1
 // nodes use Compress — see compress_test.go.)
 func mk(u uint64) *fr.Element { return new(fr.Element).SetUint64(u) }

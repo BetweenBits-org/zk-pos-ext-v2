@@ -2,7 +2,7 @@ package spec
 
 import (
 	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	"github.com/consensys/gnark/frontend"
 )
@@ -30,25 +30,25 @@ type ConstraintContext struct {
 // CircuitCexAsset is the gnark Variable view of CexAssetInfo as
 // exposed to constraint modules.
 type CircuitCexAsset struct {
-	TotalEquity      corecircuit.Variable
-	TotalDebt        corecircuit.Variable
-	BasePrice        corecircuit.Variable
-	Collateral       corecircuit.Variable
+	TotalEquity      kernel.Variable
+	TotalDebt        kernel.Variable
+	BasePrice        kernel.Variable
+	Collateral       kernel.Variable
 	CollateralRatios []CircuitTierRatio
 }
 
 // CircuitTierRatio mirrors a single tier-ratio entry.
 type CircuitTierRatio struct {
-	BoundaryValue    corecircuit.Variable
-	Ratio            corecircuit.Variable
-	PrecomputedValue corecircuit.Variable
+	BoundaryValue    kernel.Variable
+	Ratio            kernel.Variable
+	PrecomputedValue kernel.Variable
 }
 
 // CircuitUserOp is the gnark Variable view of a per-user batch entry.
 type CircuitUserOp struct {
-	AccountIndex            corecircuit.Variable
-	AccountIDHash           corecircuit.Variable
-	TotalUserEquity         corecircuit.Variable
-	TotalUserDebt           corecircuit.Variable
-	TotalUserCollateralReal corecircuit.Variable
+	AccountIndex            kernel.Variable
+	AccountIDHash           kernel.Variable
+	TotalUserEquity         kernel.Variable
+	TotalUserDebt           kernel.Variable
+	TotalUserCollateralReal kernel.Variable
 }

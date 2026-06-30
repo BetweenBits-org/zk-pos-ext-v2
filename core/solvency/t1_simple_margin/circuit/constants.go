@@ -37,7 +37,7 @@ var EmptyAccountLeafNodeHash, _ = new(big.Int).SetString("1bb3780cc5444eaf1cc0d8
 // field element when hashing the per-user assetId vector. Duplicated
 // from t4_tiered_haircut_margin_3pool/circuit/constants.go intentionally — this is the
 // second model using the constant, R6 promotion candidate per rule-of-
-// three (G11). Once a third model lands, promote to core/circuit.
+// three (G11). Once a third model lands, promote to core/kernel.
 var PowersOfSixteenBits [15]fr.Element
 
 func init() {

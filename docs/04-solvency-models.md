@@ -71,7 +71,7 @@ AccountLeaf = Poseidon(
 
 → **leaf signature universal**, slot 의미만 model 별. R6 host helper `AccountLeafHash` 가 4 model 공유 가능 (G11 promotion 후보).
 
-`AssetsCommitment` 은 `core/circuit/commitment.go::ComputeFlatUint64Commitment` 의 결과. per-asset shape 만 model 별로 다름.
+`AssetsCommitment` 은 `core/kernel/commitment.go::ComputeFlatUint64Commitment` 의 결과. per-asset shape 만 model 별로 다름.
 
 # 4. T1 — Simple Margin
 

@@ -2,7 +2,7 @@ package spec
 
 import (
 	"github.com/BetweenBits-org/zk-pos-ext/core/alpha"
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 	"github.com/consensys/gnark/frontend"
 )
@@ -28,18 +28,18 @@ type ConstraintContext struct {
 // exposed to constraint modules. Single Haircut Variable (vs T3's
 // CollateralRatios slice).
 type CircuitCexAsset struct {
-	TotalEquity corecircuit.Variable
-	TotalDebt   corecircuit.Variable
-	BasePrice   corecircuit.Variable
-	Collateral  corecircuit.Variable
-	Haircut     corecircuit.Variable
+	TotalEquity kernel.Variable
+	TotalDebt   kernel.Variable
+	BasePrice   kernel.Variable
+	Collateral  kernel.Variable
+	Haircut     kernel.Variable
 }
 
 // CircuitUserOp is the gnark Variable view of a per-user batch entry.
 type CircuitUserOp struct {
-	AccountIndex            corecircuit.Variable
-	AccountIDHash           corecircuit.Variable
-	TotalUserEquity         corecircuit.Variable
-	TotalUserDebt           corecircuit.Variable
-	TotalUserCollateralReal corecircuit.Variable
+	AccountIndex            kernel.Variable
+	AccountIDHash           kernel.Variable
+	TotalUserEquity         kernel.Variable
+	TotalUserDebt           kernel.Variable
+	TotalUserCollateralReal kernel.Variable
 }

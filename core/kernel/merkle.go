@@ -1,16 +1,15 @@
-package circuit
+package kernel
 
 import (
-	"github.com/BetweenBits-org/zk-pos-ext/core/circuit/poseidon"
-	"github.com/BetweenBits-org/zk-pos-ext/core/spec"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel/poseidon"
 )
 
 // VerifyMerkleProof asserts that `node` is the leaf at the path
 // described by `helper` inside the sparse Merkle tree rooted at
-// `merkleRoot`. `helper` MUST be AccountIndexToMerkleHelper(idx).
-// `proofSet` is the sibling at each level (len == AccountTreeDepth).
+// `merkleRoot`. `helper` MUST be IndexToMerkleHelper(idx, depth).
+// `proofSet` is the sibling at each level (len == tree depth).
 //
-// Universal across all solvency models.
+// Universal across all pillars and solvency models.
 func VerifyMerkleProof(api API, merkleRoot Variable, node Variable, proofSet, helper []Variable) {
 	c := poseidon.NewCompressor(api)
 	for i := 0; i < len(proofSet); i++ {
@@ -24,9 +23,9 @@ func VerifyMerkleProof(api API, merkleRoot Variable, node Variable, proofSet, he
 
 // UpdateMerkleProof returns the new tree root after replacing the
 // leaf at the path described by `helper` with `node`. `helper` MUST
-// be AccountIndexToMerkleHelper(idx).
+// be IndexToMerkleHelper(idx, depth).
 //
-// Universal across all solvency models.
+// Universal across all pillars and solvency models.
 func UpdateMerkleProof(api API, node Variable, proofSet, helper []Variable) (root Variable) {
 	c := poseidon.NewCompressor(api)
 	for i := 0; i < len(proofSet); i++ {
@@ -38,11 +37,15 @@ func UpdateMerkleProof(api API, node Variable, proofSet, helper []Variable) (roo
 	return node
 }
 
-// AccountIndexToMerkleHelper converts an account index into the
-// boolean direction-bit vector consumed by VerifyMerkleProof /
-// UpdateMerkleProof. Length equals spec.AccountTreeDepth.
+// IndexToMerkleHelper converts a leaf index into the boolean
+// direction-bit vector consumed by VerifyMerkleProof / UpdateMerkleProof.
+// `depth` is the tree depth (one direction bit per sibling level) —
+// callers pass len(proofSet), e.g. len(AccountProof).
 //
-// Universal across all solvency models.
-func AccountIndexToMerkleHelper(api API, accountIndex Variable) []Variable {
-	return api.ToBinary(accountIndex, spec.AccountTreeDepth)
+// Kernel-level: the depth comes from the caller so this helper carries
+// no model/pillar-specific tree-size constant. (M9 S1 — core/kernel
+// decoupled from core/spec; the PoL pillar resolves depth to
+// corespec.AccountTreeDepth via its fixed-size AccountProof array.)
+func IndexToMerkleHelper(api API, leafIndex Variable, depth int) []Variable {
+	return api.ToBinary(leafIndex, depth)
 }

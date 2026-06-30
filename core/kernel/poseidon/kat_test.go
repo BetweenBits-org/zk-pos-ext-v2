@@ -8,7 +8,7 @@ import (
 	"github.com/consensys/gnark/frontend"
 	"github.com/consensys/gnark/frontend/cs/r1cs"
 
-	cp "github.com/BetweenBits-org/zk-pos-ext/core/circuit/poseidon"
+	cp "github.com/BetweenBits-org/zk-pos-ext/core/kernel/poseidon"
 )
 
 // poseidon2Circuit asserts the in-circuit SAFE-sponge Poseidon of (In0, In1)

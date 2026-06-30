@@ -3,7 +3,7 @@
 // across models and customer deployments — Merkle proof verification,
 // commitment scheme, generic verified arithmetic. Model-specific
 // circuits build on top of these.
-package circuit
+package kernel
 
 import (
 	"math/big"

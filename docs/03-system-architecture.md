@@ -188,7 +188,7 @@ flowchart TB
   subgraph L2p["🧱 Layer 2 — Universal core"]
     direction LR
     L2a["core/spec/"]
-    L2b["core/circuit/"]
+    L2b["core/kernel/"]
     L2c["core/host/"]
     L2d["core/tree/"]
   end
@@ -240,7 +240,7 @@ flowchart LR
 | R3 | 회로/Setup 검증 + 4 service rewiring + end-to-end smoke | ✅ closed (commit d7c23f3) |
 | R4 | `t1_simple_margin` 회로 (SEA GTM driver) | ✅ closed (commit f511dcb) |
 | R5 | SEA reference customer profile + declarative `profile.toml` | ✅ closed (commit b5b3236) |
-| R6 | 3번째 model + core/circuit 헬퍼 promotion | ⏳ next (rule-of-three trigger) |
+| R6 | 3번째 model + core/kernel 헬퍼 promotion | ⏳ next (rule-of-three trigger) |
 | R7 | v1 catalog freeze | ⏳ pending |
 
 ### 5.1 R3 / R4 / R5 sub-slice 진척 (종결된 stage 들)
@@ -264,7 +264,7 @@ flowchart LR
 | R4-0 | spec package (types, snapshot, witness, constraint) | ✅ |
 | R4-1 | circuit (BatchCreateUserCircuit + 2-tuple AccountAsset) | ✅ |
 | R4-2 | Setup smoke + ComputeFlatUint64Commitment fix | ✅ |
-| R4-3 | substrate audit (core/circuit 헬퍼 추가 불필요) | ✅ |
+| R4-3 | substrate audit (core/kernel 헬퍼 추가 불필요) | ✅ |
 
 **R5 — second customer profile (sea_reference, hypothetical)**:
 
@@ -300,7 +300,7 @@ closed 8 / deferred 8. R3·R4·R5 에 필요한 모든 gate
 | G4 catalog stability 선언 | ⏸ | R7 |
 | G5 RiskPolicy 데이터 schema | ⏸ | R2 후 customer review |
 | G10 LegacyKeyName 폐기 | ⏸ | R7 |
-| G11 core/circuit 헬퍼 승격 규약 | ⏸ | R6 (rule-of-three trigger) |
+| G11 core/kernel 헬퍼 승격 규약 | ⏸ | R6 (rule-of-three trigger) |
 | G14 사용자-facing verification 분배 | ⏸ | post-V1 / customer SLA |
 | G15 Prove-path GPU 가속 | ⏸ | post-R3 / first production prove SLA |
 | G16 Module composition compatibility | ⏸ | first multi-module composition (R5 candidate) |

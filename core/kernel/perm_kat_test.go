@@ -1,4 +1,4 @@
-package circuit_test
+package kernel_test
 
 import (
 	"math/big"

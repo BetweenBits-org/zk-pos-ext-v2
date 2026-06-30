@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
 	corehost "github.com/BetweenBits-org/zk-pos-ext/core/host"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
 	t1circuit "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/circuit"
 	t1spec "github.com/BetweenBits-org/zk-pos-ext/core/solvency/t1_simple_margin/spec"
 	"github.com/consensys/gnark-crypto/ecc"
@@ -48,7 +48,7 @@ func TestT1GPUProveSmoke(t *testing.T) {
 	)
 	tiers := []int{userAssetCounts}
 
-	solver.RegisterHint(corecircuit.IntegerDivision)
+	solver.RegisterHint(kernel.IntegerDivision)
 
 	// Compile + standard Setup — the keygen path. keygen always uses the
 	// standard backend; only the prover's load + Prove differ on GPU.
@@ -125,7 +125,7 @@ func TestT1GPUProveScale(t *testing.T) {
 	assets := capacity // each user holds all CEX slots
 	tiers := []int{assets}
 
-	solver.RegisterHint(corecircuit.IntegerDivision)
+	solver.RegisterHint(kernel.IntegerDivision)
 
 	shape := t1circuit.NewBatchCreateUserCircuit(uint32(assets), uint32(capacity), uint32(users))
 	compileStart := time.Now()

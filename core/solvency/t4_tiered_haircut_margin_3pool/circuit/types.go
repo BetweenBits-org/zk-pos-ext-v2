@@ -1,15 +1,15 @@
 package circuit
 
 import (
-	corecircuit "github.com/BetweenBits-org/zk-pos-ext/core/circuit"
+	"github.com/BetweenBits-org/zk-pos-ext/core/kernel"
 	corespec "github.com/BetweenBits-org/zk-pos-ext/core/spec"
 )
 
 // Type aliases so this package doesn't need to import gnark/frontend
 // just to satisfy in-circuit signatures.
 type (
-	API      = corecircuit.API
-	Variable = corecircuit.Variable
+	API      = kernel.API
+	Variable = kernel.Variable
 )
 
 // TierRatio is one tier of the piecewise-linear haircut curve, in
